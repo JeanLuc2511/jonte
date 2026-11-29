@@ -29,7 +29,9 @@ export function Planer({ start }: { start?: { fahrzeug?: string } }) {
   const [maxStep, setMaxStep] = useState(0);
   const [tier, setTier] = useState<StufeId>("m");
   const [auswahl, setAuswahl] = useState<Auswahl>(null);
-  const oben = useRef<HTMLDivElement>(null);
+  const oben = useRef<HTMLDivElement>(null), modell = useRef<HTMLDivElement>(null);
+  // Auswahl aus Stückliste oder Kabeltabelle: das Modell kommt ins Bild
+  const ausListe = (a: Auswahl) => { setAuswahl(a); if (a) modell.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
 
   // Geteilter Plan aus dem Link (#plan=…) – erst im Browser lesbar.
   useEffect(() => {
@@ -97,9 +99,9 @@ export function Planer({ start }: { start?: { fahrzeug?: string } }) {
         </div>
       ) : ergebnis ? (
         <div className="mt-3">
-          <div className="h-[340px] sm:h-[460px] lg:h-[min(680px,calc(100vh-11rem))]">{buehne}</div>
+          <div ref={modell} className="h-[380px] scroll-mt-32 sm:h-[460px] lg:h-[min(680px,calc(100vh-11rem))]">{buehne}</div>
           <div className="einblenden mt-10">
-            <Ergebnis st={st} aendere={setSt} tier={tier} setTier={setTier} gehe={gehe} neu={neu} d={ergebnis} auswahl={auswahl} onAuswahl={setAuswahl} />
+            <Ergebnis st={st} aendere={setSt} tier={tier} setTier={setTier} gehe={gehe} neu={neu} d={ergebnis} auswahl={auswahl} onAuswahl={ausListe} />
           </div>
         </div>
       ) : (
