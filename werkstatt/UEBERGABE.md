@@ -5,6 +5,50 @@ Nächstes tun soll, offene Fragen.
 
 ---
 
+## 29.11.2026 – Werkstatt, Schritt W1 fertig (Sprinter)
+
+**Fertig**
+- `werkstatt/masse/sprinter.json`: W907 Kastenwagen, 4 Längen, 3 Dächer, 3 Antriebe, 2 Bereifungen, **20 echte
+  Kombinationen**. Fast alles aus Mercedes-Preislisten (DE 03/2020, UK 08/2020, UK 05/2025, Broschüre UK 11/2018),
+  Allrad-Bodenhöhe und Spurweiten geschätzt (`geprueft: false`). Hinweise zu Widersprüchen stehen in `hinweise`.
+- Werkbank: `werkstatt/scripts/bauen.mjs` (Blender headless, Komprimierung, Protokoll), `werkbank.py` (Helfer),
+  `sprinter.py` (Karosserie, `aufbau.json`, Vorschauen, Kontaktbogen), `gegenprobe.py` (baut eine Kombination
+  aus der **komprimierten** GLB nur nach `aufbau.json` zusammen – so wie die Website; bestanden).
+- `public/modelle/sprinter/karosserie.glb` (201 KB, 21 Teile) und `aufbau.json`. Schwerste Kombination
+  (Extralang, Hochdach, Zwilling) 12.941 Dreiecke – Grenze 25.000 eingehalten.
+- Vorschauen: `werkstatt/vorschau/kontaktbogen_sprinter.png`, `sprinter_{vorn,seite,hinten,schraeg}.png`.
+
+**Wichtig für die Web-Sitzung (Ergänzungen zum Vertrag – bitte bestätigen oder widersprechen)**
+1. **Jeder Knoten oberster Ebene ist leer** und hat keinen Transform; die Form hängt als Kind `<name>_form` darunter.
+   Grund: Die meshopt-Quantisierung schreibt Verschiebung und Skalierung in den Formknoten. Die Website setzt nur
+   den Knoten oberster Ebene (`position`, `scale.x = sx`).
+2. **Quer (Z) sind alle Teile in Fahrzeugkoordinaten modelliert** – einfach bei `z = 0` setzen. Ursprung je Teil:
+   x = Vorderkante, y = tiefster Punkt (daher die `y`-Werte in `aufbau.json`). Räder: Ursprung Radmitte, `z` steht dabei.
+3. **Zwei zusätzliche Knoten:** `boden` (Laderaumboden, Nennlänge 1 m, `sx` = Laderaumlänge) und
+   `tueroeffnung_<dach>` (Wandabschnitt mit Öffnung für die Schiebetür). Grund für `boden`: Beim Frontantrieb liegt der
+   Boden 58 mm tiefer und der Innenraum ist 70 mm höher – die Karosserie sitzt dort relativ zum Boden 7 cm höher
+   (`masse.karosserieVersatz`, steckt schon in den `y`-Werten).
+4. **Schiebetür:** steht geschlossen bei `x = tuerX − 0,025`; zum Öffnen um ca. `tuerB` nach +X und 4 cm nach außen
+   (+Z) schieben. Beim Kompakt (Tür 1,009 m) sind Tür und Öffnung über `sx` schmaler.
+5. **`masse`** enthält alle Zahlen von `Masse` aus `lib/energie/geometrie.ts` (`L, B, H, wand, dach, heck, boden, vorn,
+   kabH, achseH, achseV, radR, rkX, rkL, rkH, rkB, tuerX, tuerB`) plus `bodenhoehe, laengeAussen, breiteAussen,
+   hoeheAussen, karosserieVersatz`. `L` ist die **Bodenlänge** des Laderaums (Mercedes: „Länge Laderaumboden“).
+6. Wandfelder werden bei kurzen Lücken auch auf 0,2–0,7 gestaucht (Kompakt/Standard zwischen Schiebetür und Radlauf).
+   Außen sieht man das nicht, nur der Spriegel innen wird schmaler.
+7. Scheiben liegen auf der Hülle (nicht ausgeschnitten). Durchsichtiges Glas zeigt also nicht ins Fahrerhaus; das
+   Schnittmodell über die Clipping-Ebene funktioniert.
+
+**Abweichungen vom Plan**
+- Superhochdach gibt es nur bei Lang und Extralang (Heckantrieb), Hochdach-Kompakt nur mit Frontantrieb. Der
+  Kontaktbogen zeigt deshalb Kompakt (Front) in der Längenreihe und Lang mit Superhochdach in der Dachreihe.
+- Modellhöhe = Ladekante + Innenhöhe + 3,5 cm Dach; liegt rund 4–6 cm über den Gesamthöhen der Preislisten
+  (die Preislisten-Werte passen untereinander nicht exakt zusammen). `sprinter.json` enthält die echten Tabellenwerte.
+
+**Als Nächstes**
+- Jean-Luc schaut den Kontaktbogen an und gibt Rückmeldung.
+- Danach Web-Sitzung **S1**. Offene Frage an Web: Passt die Knotenstruktur (Punkt 1–3) so, oder lieber anders?
+- Nachmessen in Sebs Halle wäre gut für: Lage der Schiebetür (`schiebetuerX`), Spurweiten, Allrad-Ladekante.
+
 ## 29.11.2026 – Einrichtung
 
 - Werkstatt ist eingerichtet: `werkstatt/CLAUDE.md`, `PLAN.md`, `VERTRAG.md`.
