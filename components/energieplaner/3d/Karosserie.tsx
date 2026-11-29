@@ -51,7 +51,7 @@ export function Karosserie({ m, schnitt, sichtbar = true, rollt }: {
 }) {
   const { L, B, H, wand: w, dach: d, heck, boden } = m;
   const yU = -(boden - FREI), yD = H + d, x1 = L + heck;
-  const voll = sichtbar ? 1 : 0, glas = sichtbar ? (schnitt ? 0.1 : 1) : 0, kantenGlas = sichtbar ? (schnitt ? 0.45 : 1) : 0;
+  const voll = sichtbar ? 1 : 0, glas = sichtbar ? (schnitt ? 0.07 : 1) : 0, kantenGlas = sichtbar ? (schnitt ? 0.45 : 1) : 0;
   const front = FRONTEN[m.front];
   const haus = useMemo(() => {
     const [i, j] = front.scheibe, a = front.p[i], b = front.p[j];

@@ -8,8 +8,8 @@
  * Das Fahrerhaus liegt bei negativem x.
  */
 import { HECK_DICKE, masseVon, type Front } from "@/lib/daten/energie-fahrzeuge";
-import { ROOFS, VEHICLES } from "./daten";
-import type { PlanerZustand } from "./kern";
+import { ROOFS, VEHICLES, type Grundriss, type Klasse, type Zone } from "./daten";
+import type { PlanerZustand, Platzierung } from "./kern";
 
 export interface Masse {
   /** Schlüssel für Übergänge: wechselt die Familie, wird überblendet statt gemorpht */
@@ -69,3 +69,43 @@ export function masseFuer(st: Pick<PlanerZustand, "vehicle" | "variant" | "roof"
 
 /** Gesamtlänge des Wagens (Front bis Heck) – für Kameraabstand. */
 export const gesamtLaenge = (m: Masse) => m.vorn + m.L + m.heck;
+
+/* ---------- Innenausbau: Möbelzonen als Kästen ---------- */
+
+export interface Kasten { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }
+export type Rechteck = Pick<Kasten, "x0" | "x1" | "z0" | "z1">;
+
+/** Zone (Anteile) → Grundfläche in Metern */
+export const zoneFlaeche = (m: Masse, z: Zone): Rechteck => ({ x0: z[1] * m.L, x1: z[2] * m.L, z0: z[3] * m.B, z1: z[4] * m.B });
+
+/** Liegt die Grundfläche über einem Radkasten? */
+export function ueberRadkasten(m: Masse, f: Rechteck) {
+  if (f.x1 <= m.rkX || f.x0 >= m.rkX + m.rkL) return false;
+  return f.z0 < m.rkB || f.z1 > m.B - m.rkB;
+}
+
+/** Höhe der Liegefläche: Bus 0,65 m, Heckbett im Kastenwagen 1,00 m (Garage darunter), Hubbett über der Durchlade 1,25 m. */
+export function bettHoehe(cls: Klasse, lay: Grundriss, z: Zone) {
+  if (cls === "bus") return 0.65;
+  const garage = lay.zones.find((g) => g[0] === "garage");
+  if (garage && z[1] >= garage[1] - 0.01 && z[2] <= garage[2] + 0.01) return 1.25;
+  return z[2] >= 0.99 ? 1.0 : 0.65;
+}
+
+const HOEHE_FACH = 0.4;
+/**
+ * Technikfach: Grundfläche der Zone „technik“, entlang der Länge auf `techPos` geschoben (wie in der 2D-Skizze).
+ * Mit Platzierung folgt es quer dem gesetzten Punkt und sitzt je nach Wahl unterflur, unten oder oben.
+ * Über einem Radkasten sitzt es darauf.
+ */
+export function technikFach(m: Masse, lay: Grundriss, techPos: number, place?: Platzierung | null): Kasten | null {
+  const z = lay.zones.find((q) => q[0] === "technik"); if (!z) return null;
+  const w = z[2] - z[1], xa = Math.max(0, Math.min(1 - w, techPos - w / 2));
+  let c = z[3], d = z[4];
+  const p = place?.items.strom;
+  if (p) { const b = d - c; c = Math.max(0, Math.min(1 - b, p.y - b / 2)); d = c + b; }
+  const f: Rechteck = { x0: xa * m.L + 0.02, x1: (xa + w) * m.L - 0.02, z0: c * m.B + 0.02, z1: d * m.B - 0.02 };
+  let y0 = p?.h === "unter" ? -0.45 : p?.h === "oben" ? 0.5 : 0.03;
+  if (y0 >= 0 && y0 < m.rkH && ueberRadkasten(m, f)) y0 = m.rkH + 0.01;
+  return { ...f, y0, y1: Math.min(y0 + HOEHE_FACH, Math.max(m.H - 0.05, y0 + 0.2)) };
+}

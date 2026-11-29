@@ -48,9 +48,10 @@ export function Stoff({ farbe, opaz = 1, hervor = false, leucht = 0, leuchtFarbe
     const m = ref.current; if (!m) return;
     damp(m, "opacity", opaz, 0.18, dt);
     damp(m, "emissiveIntensity", hervor ? 0.85 : leucht, 0.15, dt);
-    m.transparent = m.opacity < 0.995; m.depthWrite = m.opacity > 0.55; m.visible = m.opacity > 0.012;
+    // `transparent` bleibt fest an: ein Wechsel zur Laufzeit würde den Shader neu übersetzen
+    m.depthWrite = m.opacity > 0.55; m.visible = m.opacity > 0.012;
   });
-  return <meshStandardMaterial ref={ref} color={farbe} opacity={anfang} emissive={hervor ? FARBE.lila : leuchtFarbe ?? farbe} emissiveIntensity={0} roughness={rauh} metalness={0} flatShading={!glatt} />;
+  return <meshStandardMaterial ref={ref} color={farbe} transparent opacity={anfang} emissive={hervor ? FARBE.lila : leuchtFarbe ?? farbe} emissiveIntensity={0} roughness={rauh} metalness={0} flatShading={!glatt} />;
 }
 
 function KantenStoff({ farbe, opaz }: { farbe: string; opaz: number }) {

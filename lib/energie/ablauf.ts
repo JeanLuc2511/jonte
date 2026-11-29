@@ -22,7 +22,7 @@ const S = Object.fromEntries(SZENEN.map((s) => [s.id, s])) as Record<string, Sze
 export const szene = (id: string) => S[id];
 
 /** Zeitpunkt, den ein Planer-Schritt zeigt (Schritt 7 = alles fertig). */
-export const zeitFuerSchritt = (schritt: number) => [3, 7.5, 9, 11.5, 12.5, 15, DAUER][Math.max(0, Math.min(6, schritt))];
+export const zeitFuerSchritt = (schritt: number) => [2.99, 7.49, 8.99, 11.49, 12.49, 14.99, DAUER][Math.max(0, Math.min(6, schritt))];
 export const szeneBei = (t: number) => SZENEN.find((s) => t < s.bis) ?? SZENEN[SZENEN.length - 1];
 
 const klemme = (x: number) => Math.max(0, Math.min(1, x));
