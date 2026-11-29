@@ -163,7 +163,7 @@ Phase 0 und 1 zusammen sind die erste vorzeigbare Demo.
 ## Regeln
 
 - Keine heruntergeladenen 3D-Modelle, Fotos oder Baupläne ins Repo. Maße abtippen, Quelle notieren.
-- Keine Herstellerlogos am Modell. Fahrzeugnamen im Text sind in Ordnung.
+- Keine Herstellerlogos am Modell. Ausnahme seit 29.11.2026: der selbst modellierte Stern am Sprinter (Grill und Hecktür). Fahrzeugnamen im Text sind in Ordnung.
 - Rechenkern-Werte nicht verändern. Erweiterungen (z. B. `von`/`nach`) nur zusätzlich.
 - Bei der Kabeltabelle und im Kabel-Schild ein klarer Hinweis: Richtwerte, Einbau von einer Fachkraft prüfen lassen. Gas und 230 V nie als Selbstbau-Anleitung darstellen.
 - Die Angebotsbuttons bleiben Demo (Hinweistext wie im Prototyp), bis die Lead-Strecke über n8n steht.
@@ -264,6 +264,63 @@ Stand: 29.11.2026, nach der Umsetzung von Phase 0 bis 6. Alles hier wurde ohne R
 28. Gemessen im Entwickler-Modus: rund 16.000 bis 18.000 Dreiecke im vollen Ergebnis (Grenze 60.000).
     Gerendert wird nur, solange die Bühne im Bild ist, mit höchstens 1,6-facher Pixeldichte.
     Die Bildrate wurde nur mit Software-Rendering geprüft, nicht auf echten Geräten.
+
+### S1 – Sprinter auf der Bühne (29.11.2026)
+
+Auftrag: `06-sprinter-buehne.md`. Modell und Maße kommen von der Werkstatt (`karosserie.glb`, `aufbau.json`, `sprinter.json`).
+
+**Rechenkern und Planer**
+
+29. **Stern am Sprinter erlaubt** (Entscheidung Jean-Luc): selbst modelliert, an Grill und Hecktür. Regeln in `CLAUDE.md`,
+    `05-sprinter-modell.md` und hier angepasst. Schriftzüge und andere Logos bleiben verboten.
+30. **`mb-sprinter` im Kern, nur ergänzt.** Sechs Varianten aus Länge und Bodengruppe (`kompakt-front`, `kompakt-heck`,
+    `standard-front`, `standard-heck`, `lang-heck`, `extralang-heck`), weil der Laderaumboden beim Frontantrieb 2 cm
+    länger ist. `lint` ist `masse.L` aus `aufbau.json`; das Vergleichsskript prüft die Gleichheit für alle 20 Kombinationen.
+    Allrad rechnet wie Heckantrieb. `off` 0,8 m wie beim bisherigen Eintrag. Der Zustand merkt sich die Kombination in `kombi`.
+31. **Größenklasse nach Laderaumlänge:** unter 3,9 m „mittel“, ab 3,9 m „gross“. Kompakt (2,71 m) ist damit „mittel“
+    und nicht „bus“: Der Wagen ist so breit und hoch wie die anderen, die Kastenwagen-Grundrisse passen besser.
+32. **Dächer:** Normaldach → `h1`, Hochdach → `h2`, Superhochdach → `super`. Der Heizfaktor des Kerns (0,9 / 1,0 / 1,2)
+    wächst so mit der Innenhöhe (1,72 / 2,01 / 2,24 m). `h3` bleibt beim Sprinter ungenutzt.
+33. **Der alte Eintrag `sprinter` heißt nur in der Anzeige „VW Crafter / MAN TGE“.** Der Wert im Kern bleibt
+    („Sprinter / Crafter“), sonst wäre der Vergleich mit dem Prototyp rot.
+34. **Auswahl:** vier Felder. Was es mit der aktuellen Wahl nicht gibt, ist gestrichelt und ausgegraut. Antippen zeigt den
+    Grund und den Knopf „Auf … umstellen“. Der stellt auf die nächste echte Kombination um, die Länge bleibt möglichst.
+35. **Kennmaße** zeigen die Tabellenwerte von Mercedes, auch die Gesamthöhe. Das Modell ist wie von der Werkstatt
+    notiert 4 bis 6 cm höher.
+36. **Garage:** Typ `sprinter` startet `mb-sprinter` (Länge passend, sonst Hochdach, Heckantrieb, Einzelbereifung).
+    Typ `crafter` startet weiter den Crafter-Eintrag.
+37. **Vergleichsskript:** drei Sprinter-Fälle mit Plausibilitätsgrenzen statt Vergleich, weil der Prototyp den Wagen
+    nicht kennt. Zusammen 142 Prüfungen.
+
+**Bühne und Show**
+
+38. **Zeitleiste verlängert:** neue Szenen „Türen“ und „Aufsägen“, zusammen 28,7 Sekunden. Im Planer fährt die Zeit dem
+    Schritt hinterher: Auftritt, Türen und Säge in echter Zeit, der Rest dreifach. Fahrzeuge ohne Türen überspringen
+    die beiden Szenen. Jedes Fahrzeug rollt jetzt beim Wählen ins Bild.
+39. **Auftritt von der Fahrerseite gesehen**, damit der Wagen vorwärts von links hereinrollt. Danach schwenkt die
+    Kamera zur Beifahrerseite mit der Schiebetür.
+40. **Dachwechsel:** Das neue Dach-Teil beginnt gestaucht auf der alten Höhe und fährt mit Überschwinger aus.
+    Dabei streckt sich die ganze Wand kurz mit. Eine eigene Dachkappe wäre schöner (Wunsch an die Werkstatt).
+41. **Zwillingsbereifung:** Das Zwillingsrad wächst seitlich aus der halben Breite. Zwei einzelne Räder gibt das Modell nicht her.
+42. **Aufsägen per Shader statt Clipping-Ebenen:** Wand und Dach sind zwei Flächen, das geht nicht in einer Ebene.
+    Weg fällt alles 6 cm innerhalb von Beifahrerwand und Dach. Heck und Fahrerwand bleiben, die Kante leuchtet gelb.
+43. **Türen bleiben nach der Show offen.** Ein Klick schließt oder öffnet sie. Es zählt die vorderste sichtbare Fläche:
+    Eine Tür hinter der Wand geht nicht auf. Die Schiebetür ist nach dem Sägen weg und nicht mehr klickbar.
+44. **Studio:** Licht aus Lichtflächen. Der Kontaktschatten ist ein gemalter Verlauf und kein zweiter Render-Durchgang.
+    Eine Bodenspiegelung gibt es nicht: Ein echter Spiegel rendert die Szene doppelt, und bloßer Glanz hellte den
+    Boden bei flachem Blick grau auf. Der Boden ist ein matter Lichtfleck, der in den Hintergrund ausläuft.
+45. **Lackfarben** sind frei gemischt, keine Herstellercodes.
+46. **Bemaßung:** Länge und Radstand am Boden, Laderaum über der Dachkante, Höhe seitlich am Heck.
+47. **Bleibt sichtbar:** Das Fahrerhaus des Sprinters wird nicht durchsichtig, die Leitung zur Starterbatterie
+    verschwindet darin. Dachfenster und Solarmodule schweben über dem weggesägten Dach.
+48. **Boden flimmerte:** Laderaumboden und Boden der Wandfelder liegen auf gleicher Höhe. Der Boden wird im Material
+    nach vorn geholt (Wunsch an die Werkstatt: 2 mm Abstand).
+49. **Reduzierte Bewegung:** weiter erst der 2D-Grundriss. Wer das 3D-Modell lädt, bekommt es ohne Auftritt,
+    ohne Kamerafahrt und ohne Übergänge.
+50. **Video bildgenau statt mit `recordVideo`:** Software-Rendering schafft ein Bild pro Sekunde, die Aufnahme hätte
+    geruckelt. Im Taktmodus (`?dev=1&takt=1`) dreht ein Skript die Zeit je Bild um 1/24 s weiter, ffmpeg setzt zusammen.
+51. **Gemessen:** 30.243 Dreiecke im vollen Ergebnis mit Sprinter (Grenze 60.000). Bildrate weiter nur mit
+    Software-Rendering geprüft, nicht auf echten Geräten.
 
 ### Noch offen
 

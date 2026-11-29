@@ -91,6 +91,36 @@ for (const [name, teil] of FAELLE) {
 }
 if (spannungen.size < 2 || reisen.size < 4) { fehler++; console.error("✗ Abdeckung: nicht alle Reisetypen oder Spannungen dabei"); }
 
-console.log(`\n${geprueft} Vergleiche, ${fehler} Abweichungen.`);
+/* Mercedes Sprinter: neu im Kern, im Prototyp nicht vorhanden. Deshalb kein Vergleich, sondern Plausibilität. */
+const aufbau = JSON.parse(fs.readFileSync(path.join(wurzel, "public/modelle/sprinter/aufbau.json"), "utf8"));
+const mb = NEU.VEHICLES.find((v) => v.id === "mb-sprinter");
+const pruefe = (ok, text) => { geprueft++; if (!ok) { fehler++; console.error(`✗ Sprinter: ${text}`); } };
+pruefe(!!mb, "mb-sprinter fehlt in VEHICLES");
+for (const [key, k] of Object.entries(aufbau.kombinationen)) {
+  const [laenge, , antrieb] = key.split("-"), vr = mb?.variants.find((v) => v.id === `${laenge}-${antrieb === "front" ? "front" : "heck"}`);
+  pruefe(vr && Math.abs(vr.lint - k.masse.L) < 1e-9, `${key}: lint ${vr?.lint} ist nicht masse.L ${k.masse.L}`);
+  pruefe(vr && vr.cls === (k.masse.L < 3.9 ? "mittel" : "gross"), `${key}: Größenklasse ${vr?.cls} passt nicht zur Laderaumlänge`);
+}
+const SPRINTER = [
+  ["S1 Sprinter Kompakt Normaldach Front, Wochenende", { variant: "kompakt-front", roof: "h1", kombi: "kompakt-normal-front-einzel", people: "paar", layout: "m1", trip: "wochenende", days: 2, heat: "diesel", cook: "gas", water: "kein" }, 12],
+  ["S2 Sprinter Standard Hochdach Heck, Urlaub mit Bestand", { variant: "standard-heck", roof: "h2", kombi: "standard-hoch-heck-einzel", people: "paar", layout: "m2", trip: "urlaub", days: 3, heat: "diesel", cook: "gas", water: "diesel", existing: { bat: true, batAh: "100", batU: "12", sol: true, solWp: "200" } }, 12],
+  ["S3 Sprinter Extralang Superhochdach Zwilling, Langzeit mit Induktion", { variant: "extralang-heck", roof: "super", kombi: "extralang-superhoch-heck-zwilling", people: "familie", layout: "g3", trip: "langzeit", days: 4, heat: "diesel", cook: "induktion", water: "boiler", devices: { kuehl: 1, licht: 1, pumpe: 1, usb: 1, laptop: 1, luefter: 1 } }, 24],
+];
+for (const [name, teil, spannung] of SPRINTER) {
+  const st = { ...basis, vehicle: "mb-sprinter", ...teil };
+  let r = null, pl = null;
+  try { r = NEU.compute(JSON.parse(JSON.stringify(st))); pl = NEU.plan(JSON.parse(JSON.stringify(st)), "m", {}); } catch (e) { pruefe(false, `${name}: ${e.message}`); continue; }
+  const masse = aufbau.kombinationen[st.kombi].masse;
+  pruefe(r.lint === masse.L, `${name}: lint ${r.lint} statt ${masse.L}`);
+  pruefe(r.U === spannung, `${name}: ${r.U} V statt ${spannung} V`);
+  pruefe(r.dailyWh > 300 && r.dailyWh < 6000, `${name}: Verbrauch ${r.dailyWh} Wh unplausibel`);
+  pruefe(r.batAh >= 100 && r.mods >= 1 && r.mods <= r.modMax, `${name}: Batterie ${r.batAh} Ah, ${r.mods} von ${r.modMax} Modulen`);
+  pruefe(r.cables.every((k) => k.von && k.nach && k.L >= 1 && k.L < 40), `${name}: Kabelstrecke ohne von/nach oder mit unplausibler Länge`);
+  pruefe(r.cables.filter((k) => !k.A).length <= 1, `${name}: mehrere Strecken ohne Querschnitt`);
+  pruefe(pl.total > 1000 && pl.total < 20000, `${name}: Gesamtpreis ${pl.total} € unplausibel`);
+  console.log(`✓ ${name}: ${r.U} V, ${r.dailyWh} Wh/Tag, ${r.batAh} Ah, ${r.wp} Wp, ${r.cables.length} Strecken, ca. ${pl.total} €`);
+}
+
+console.log(`\n${geprueft} Prüfungen, ${fehler} Abweichungen.`);
 if (fehler) { console.error("Der neue Kern weicht vom Prototyp ab."); process.exit(1); }
 console.log("Alter und neuer Kern liefern dieselben Ergebnisse.");

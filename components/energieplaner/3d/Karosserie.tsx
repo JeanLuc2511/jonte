@@ -26,7 +26,7 @@ const RAHMEN = (() => {
 
 function Rad({ x, y, z, r, rollt }: { x: number; y: number; z: number; r: number; rollt: React.RefObject<Group | null> }) {
   const dreh = useRef<Group>(null);
-  useFrame(() => { if (dreh.current && rollt.current) dreh.current.rotation.z = rollt.current.position.x / r; });
+  useFrame(() => { if (dreh.current && rollt.current) dreh.current.rotation.z = -rollt.current.position.x / r; });
   return (
     <Weich pos={[x, y, z]} skal={[r, r, 1]}>
       <group ref={dreh}>

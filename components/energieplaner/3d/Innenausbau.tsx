@@ -15,7 +15,11 @@ export const ZEIT = { daemmung: AUFBAU.von + 0.3, boden: AUFBAU.von + 0.9, moebe
  * Möbel aus den Grundrissen: jede Zone aus `layout.zones` wird ein Block, Grundfläche aus Anteil × Laderaummaß,
  * Höhe nach Typ. Wechselt der Grundriss, fahren die Blöcke an ihre neuen Plätze.
  */
-export function Innenausbau({ m, r, st, t, sichtbar }: { m: Masse; r: Ergebnis; st: PlanerZustand; t: number; sichtbar: boolean }) {
+export function Innenausbau({ m, r, st, t, sichtbar, ohneBoden }: {
+  m: Masse; r: Ergebnis; st: PlanerZustand; t: number; sichtbar: boolean;
+  /** Karosserie bringt Boden und Innenblech selbst mit (Sprinter aus der Werkstatt) */
+  ohneBoden?: boolean;
+}) {
   const lay = r.layout, { L, B, H } = m;
   const opaz = !sichtbar ? 0 : t >= szene("technik").von ? 0.28 : t >= szene("platzierung").von ? 0.5 : 1;
   const zaehler: Record<string, number> = {};
@@ -86,9 +90,11 @@ export function Innenausbau({ m, r, st, t, sichtbar }: { m: Masse; r: Ergebnis; 
   return (
     <group>
       {/* Dämmung an Wand und Boden, dann der Holzboden */}
+      {!ohneBoden && <>
       <Quader a={[0.01, 0, 0.001]} b={[L - 0.01, t >= ZEIT.daemmung ? H - 0.01 : 0, 0.03]} farbe="#4a4640" opaz={sichtbar && t >= ZEIT.daemmung ? 1 : 0} ausBoden />
       <Quader a={[0.01, 0, 0.03]} b={[L - 0.01, 0.022, B - 0.01]} farbe="#4a4640" opaz={sichtbar && t >= ZEIT.daemmung ? 1 : 0} />
       <Quader a={[0.01, 0.022, 0.03]} b={[t >= ZEIT.boden ? L - 0.01 : 0.02, 0.04, B - 0.01]} farbe={FARBE.holz} opaz={sichtbar && t >= ZEIT.boden ? 1 : 0} kanten />
+      </>}
       {teile}
       {fach && (
         <Quader a={[fach.x0, fach.y0, fach.z0]} b={[fach.x1, fachDa ? fach.y1 : fach.y0, fach.z1]} farbe={FARBE.lila}

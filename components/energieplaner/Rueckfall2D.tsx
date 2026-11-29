@@ -2,7 +2,7 @@
 
 import { VEHICLES, ROOFS } from "@/lib/energie/daten";
 import type { Ergebnis, PlanerZustand } from "@/lib/energie/kern";
-import { de, dur } from "@/lib/energie/planer";
+import { de, dur, fahrzeugTitel } from "@/lib/energie/planer";
 import { Grundriss2D } from "./Grundriss2D";
 
 /**
@@ -16,7 +16,7 @@ export function Rueckfall2D({ st, r, hinweis }: { st: PlanerZustand; r: Ergebnis
     <div className="raster flex h-full min-h-[280px] flex-col justify-between border border-line p-5">
       <div>
         <p className="label text-muted">Dein Van</p>
-        <p className="heading-m mt-1">{v ? `${v.n}${vr ? " · " + vr.n : ""}` : "Noch kein Fahrzeug gewählt"}</p>
+        <p className="heading-m mt-1">{v ? `${fahrzeugTitel(v)}${vr ? " · " + vr.n : ""}` : "Noch kein Fahrzeug gewählt"}</p>
         {v && dach && <p className="text-[15px] text-muted">{dach.n}{vr ? ` · Laderaum ca. ${de(vr.lint, 1)} m` : ""}</p>}
       </div>
       {r ? (

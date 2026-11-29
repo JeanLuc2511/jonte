@@ -2,7 +2,8 @@
  * Energieplaner – Logik der Oberfläche (aus dem Prototyp übernommen, ohne DOM).
  * Formatierung, Pflichtangaben je Schritt, Platzierung mit Abstandsprüfung, Powerstation-Vergleich, Plan-Link.
  */
-import { LAYOUTS, VEHICLES, type Klasse } from "./daten";
+import { LAYOUTS, VEHICLES, type Fahrzeug, type Klasse } from "./daten";
+import { SPRINTER_ID, STANDARD_KOMBI, gibtEs, kernDach, kernVariante, kombiName } from "./sprinter";
 import {
   compute, components, fit, minTotal, plan, startZustand, waterComps, waterModel,
   type Ergebnis, type Platzierung, type PlanerZustand, type Hoehe, type StufeId,
@@ -150,3 +151,23 @@ export function rechneErgebnis(st: PlanerZustand, tier: StufeId) {
   return { full, mn, bMin, bMax, budgetOn, fr, sv, r, comps, total, wList, wTotal, eTotal, W, W0, r0, comps0, katalog };
 }
 export type ErgebnisDaten = ReturnType<typeof rechneErgebnis>;
+
+/* ---------- Fahrzeugnamen und Sprinter-Wahl ---------- */
+
+/** Der bisherige Eintrag `sprinter` steht für den Crafter. Der Kern bleibt unverändert, nur die Anzeige heißt anders. */
+const ANZEIGE: Record<string, { n: string; d: string }> = { sprinter: { n: "VW Crafter / MAN TGE", d: "Kastenwagen" } };
+export const fahrzeugTitel = (v: Pick<Fahrzeug, "id" | "n">) => ANZEIGE[v.id]?.n ?? v.n;
+export const fahrzeugZusatz = (v: Pick<Fahrzeug, "id" | "d">) => ANZEIGE[v.id]?.d ?? v.d;
+
+/** Setzt eine Sprinter-Kombination: Variante und Dach des Rechenkerns folgen daraus. */
+export function mitKombi(st: PlanerZustand, kombi: string): PlanerZustand {
+  const k = gibtEs(kombi) ? kombi : STANDARD_KOMBI, variant = kernVariante(k);
+  const neu = { ...st, vehicle: SPRINTER_ID, kombi: k, variant, roof: kernDach(k) };
+  // andere Größenklasse oder Länge: Grundriss und Platzierung passen nicht mehr
+  return st.vehicle === SPRINTER_ID && st.variant === variant ? neu : ohnePlatz({ ...neu, layout: klasseVon(neu) === klasseVon(st) && st.vehicle === SPRINTER_ID ? st.layout : null });
+}
+/** Unterzeile unter dem Fahrzeugnamen: beim Sprinter die Kombination, sonst die Variante. */
+export function variantenTitel(st: PlanerZustand): string {
+  if (st.vehicle === SPRINTER_ID) return kombiName(st.kombi ?? STANDARD_KOMBI);
+  return VEHICLES.find((x) => x.id === st.vehicle)?.variants.find((x) => x.id === st.variant)?.n ?? "";
+}

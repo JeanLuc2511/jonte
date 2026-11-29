@@ -37,6 +37,8 @@ export interface PlanerZustand {
   batAhX?: number; boostA?: number;
   budget?: number | null; bskip?: string[];
   psDrive?: boolean; psSolar?: boolean;
+  /** Erweiterung: gewählte Sprinter-Kombination (`<laenge>-<dach>-<antrieb>-<bereifung>`); `variant` und `roof` folgen daraus */
+  kombi?: string;
   _noAdv?: boolean;
 }
 

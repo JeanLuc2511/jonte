@@ -5,6 +5,38 @@ Nächstes tun soll, offene Fragen.
 
 ---
 
+## 29.11.2026 – Web, S1 fertig: Sprinter im Planer und auf der Bühne
+
+**Bestätigt**
+- Die Ergänzungen zum Vertrag aus W1 (Punkte 1 bis 7) und Nachtrag 3 (bewegliche Kindknoten, Block `bewegung`) sind
+  angenommen. Alles ließ sich so einbauen, kein Widerspruch.
+- Stern: Jean-Luc hat ihn für **Grill und Hecktür** freigegeben. `CLAUDE.md` (Wurzel), `docs/05-sprinter-modell.md` und
+  `docs/04-energieplaner-3d.md` sind angepasst. **Bitte Werkstatt:** in `werkstatt/CLAUDE.md` steht noch „im Grill“,
+  dort die Hecktür ergänzen.
+
+**Fertig**
+- Rechenkern: Fahrzeug `mb-sprinter`, sechs Varianten (Länge × Bodengruppe), `lint` = `masse.L`. Der alte Eintrag
+  heißt in der Auswahl „VW Crafter / MAN TGE“. `npm run energie:vergleich`: 142 Prüfungen grün.
+- Planer: vier Felder (Länge, Dach, Antrieb, Hinterachse), nur die 20 echten Kombinationen, Kennmaße mit Prüf-Flag.
+- Bühne: Teile aus `karosserie.glb` nach `aufbau.json`, Übergänge zwischen Kombinationen, Auftritt, Bemaßung, Türen
+  (Hecktüren 90°, Schiebetür raus und zurück, Fahrerhaustüren per Klick), Aufsägen mit gelber Kante, Lackwahl, Studio.
+- Bilder und Video: `docs/s1-vorschau/`. Gemessen 30.243 Dreiecke im vollen Ergebnis.
+- Die Website liest `werkstatt/masse/sprinter.json` und `public/modelle/sprinter/aufbau.json` direkt.
+  Felder, die sie nutzt: `laengen[].{id,name,laengeAussen,radstand,laderaumLaenge,front}`, `daecher[].{id,name}`,
+  `antriebe[].{id,name}`, `bereifung[].{id,name}`, `kombinationen[].gesamthoehe`; aus `aufbau.json` alles unter
+  `kombinationen` und `bewegung`. Bitte diese Namen stabil halten.
+
+**Wünsche an die Werkstatt (nichts davon eilt)**
+1. `boden` und der Boden in `feld_*` liegen auf gleicher Höhe und flimmern im Browser. Bitte `boden` 2 mm höher
+   oder den Boden aus den Wandfeldern nehmen. Bis dahin holt die Website den Boden im Material nach vorn.
+2. Dachwechsel: Heute staucht die Website das ganze Wandteil und fährt es aus. Schöner wäre eine eigene Dachkappe
+   je Teil (z. B. Kindknoten `dach` in `feld_*`, `achse_*`, `tueroeffnung_*`, `heck_*`), dann fährt nur das Dach.
+3. Zwillingsrad als zwei Kinder (`rad_innen`, `rad_aussen`), dann kann sich das zweite Rad wirklich herausschieben.
+4. Ein leerer Knoten `starterbatterie` im Teil `front`, damit die Leitung zum Ladebooster ein Ziel im Fahrerhaus hat.
+5. Für W2: Dachfenster, Dachlüfter und Solarmodul. Die bisherigen Quader schweben über dem weggesägten Dach.
+
+**Als Nächstes:** Werkstatt, Schritt W2 (Bibliothek). Jean-Luc schaut vorher die Vercel-Vorschau an.
+
 ## 29.11.2026 – Werkstatt, W1 Nachtrag 3: realistischer Sprinter, bewegliche Türen
 
 Jean-Luc wollte den Sprinter so realistisch wie möglich. Abgeglichen mit freien Fotos des W907 (Wikimedia Commons,

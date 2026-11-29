@@ -279,7 +279,14 @@ zusätzlich den 3D-Weg.
 | 3D | `components/energieplaner/3d/` | `Buehne`, `Karosserie`, `Innenausbau`, `Technik`, `Solar`, `Kabel`, `Fluss`, `Wasser`, `Kamera` |
 
 Das Modell rechnet nichts Eigenes. Es zeigt, was der Rechenkern ausgibt. Die Karosserie entsteht komplett aus der
-Maßtabelle, es gibt keine fremden 3D-Modelle, Fotos oder Logos. Ohne WebGL oder bei reduzierter Bewegung zeigt die
+Maßtabelle, es gibt keine fremden 3D-Modelle, Fotos oder Logos.
+
+**Mercedes Sprinter (S1):** Der Sprinter kommt als selbst gebautes Modell aus der Werkstatt (`werkstatt/`, Blender per
+Skript) und trägt als einzige Ausnahme den selbst modellierten Stern. `lib/energie/sprinter.ts` liest
+`werkstatt/masse/sprinter.json` und `public/modelle/sprinter/aufbau.json`, `components/energieplaner/3d/sprinter-aufbau.ts`
+setzt die Teile aus `karosserie.glb` und fährt die Show: Auftritt, Bemaßung, Türen, Aufsägen, Lackwahl.
+Bilder und Video: `docs/s1-vorschau/`. Pläne: `docs/05-sprinter-modell.md`, `docs/06-sprinter-buehne.md`.
+Für Tests gibt es `?dev=1` (Zeit anhalten mit `window.__ccHalt`) und `?dev=1&takt=1` (Bild für Bild mit `window.__ccWeiter(dt)`). Ohne WebGL oder bei reduzierter Bewegung zeigt die
 Bühne den 2D-Grundriss. Produkte, Preise und Angebotsknöpfe sind Platzhalter.
 
 ## Design

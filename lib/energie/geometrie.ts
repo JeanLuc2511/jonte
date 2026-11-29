@@ -10,6 +10,7 @@
 import { HECK_DICKE, masseVon, type Front } from "@/lib/daten/energie-fahrzeuge";
 import { ROOFS, VEHICLES, type Grundriss, type Klasse, type Zone } from "./daten";
 import type { PlanerZustand, Platzierung } from "./kern";
+import { SPRINTER_ID, STANDARD_KOMBI, masseSprinter } from "./sprinter";
 
 export interface Masse {
   /** Schlüssel für Übergänge: wechselt die Familie, wird überblendet statt gemorpht */
@@ -32,12 +33,15 @@ export interface Masse {
   aufstell: boolean;
   /** true, wenn die Zeile aus der Maßtabelle stammt; sonst aus `lint` geschätzt */
   ausTabelle: boolean;
+  /** Sprinter-Kombination: Karosserie kommt aus `karosserie.glb` und `aufbau.json` statt aus Quadern */
+  kombi?: string;
 }
 
 /** Innenhöhen, wenn keine Tabellenzeile da ist (Schätzung je Dachart). */
 const HOEHE: Record<string, number> = { normal: 1.4, hoch: 1.9, aufstell: 1.4, h1: 1.65, h2: 1.9, h3: 2.1, super: 2.25 };
 
-export function masseFuer(st: Pick<PlanerZustand, "vehicle" | "variant" | "roof">): Masse | null {
+export function masseFuer(st: Pick<PlanerZustand, "vehicle" | "variant" | "roof" | "kombi">): Masse | null {
+  if (st.vehicle === SPRINTER_ID) return masseSprinter(st.kombi ?? STANDARD_KOMBI);
   const veh = VEHICLES.find((v) => v.id === st.vehicle); if (!veh) return null;
   const vr = veh.variants.find((v) => v.id === st.variant) ?? veh.variants[Math.min(1, veh.variants.length - 1)];
   const roof = (ROOFS.find((r) => r.id === st.roof && r.fam === veh.fam) ?? ROOFS.find((r) => r.fam === veh.fam)!).id;

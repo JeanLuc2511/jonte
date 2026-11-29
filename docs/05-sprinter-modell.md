@@ -77,7 +77,8 @@ Kombination steht, rechnet die Werkstatt aus und liefert es in `aufbau.json`. Di
 animiert dazwischen. Knotennamen, Ursprung und Achsen: `werkstatt/VERTRAG.md`.
 
 - **Erkennungsmerkmale stilisiert betonen:** Frontpartie und Scheinwerferform, ausgestellte Radläufe, Seitensicke,
-  hohe senkrechte Rückleuchten, Stufe zum Hochdach. Kein Stern, keine Schriftzüge.
+  hohe senkrechte Rückleuchten, Stufe zum Hochdach. Der Mercedes-Stern sitzt selbst modelliert an Grill und Hecktür
+  (Entscheidung Jean-Luc, 29.11.2026). Keine Schriftzüge.
 - **Schnittmodell** künftig per Schnittebene (Clipping) statt durchsichtiger Wand. Die Kante der Schnittfläche
   bekommt eine helle Linie, wie bei einem Modell, das man aufgesägt hat.
 - Grenze: rund 25.000 Dreiecke für die Karosserie, damit die Szene unter 60.000 bleibt.
@@ -131,6 +132,7 @@ Details der Werkstatt-Schritte: `werkstatt/PLAN.md`.
 ## Regeln
 
 - Keine fremden 3D-Modelle, Texturen oder Bilddateien.
-- Kein Mercedes-Stern, keine Schriftzüge, keine Herstellerlogos an Geräten. Fahrzeugnamen im Text sind in Ordnung.
+- Keine Schriftzüge und keine Herstellerlogos, auch nicht an Geräten. Einzige Ausnahme: der selbst modellierte
+  Mercedes-Stern am Sprinter, an Grill und Hecktür (Entscheidung Jean-Luc, 29.11.2026). Fahrzeugnamen im Text sind in Ordnung.
 - Rechenkern nur ergänzen, nie bestehende Werte ändern. Andere Fahrzeuge bleiben unverändert.
 - Entscheidungen weiter im Abschnitt „Entscheidungen“ von `04-energieplaner-3d.md` notieren.

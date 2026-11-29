@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ENERGIE_FAHRZEUGE } from "@/lib/daten/energie-fahrzeuge";
 import { VEHICLES } from "@/lib/energie/daten";
 import { defaultRoof, startZustand, type PlanerZustand, type StufeId } from "@/lib/energie/kern";
-import { mitPlatz, offen, planAusCode, platzVorschlag, rechneErgebnis, vorschau } from "@/lib/energie/planer";
+import { SPRINTER_ID, kombiAusLaenge } from "@/lib/energie/sprinter";
+import { mitKombi, mitPlatz, offen, planAusCode, platzVorschlag, rechneErgebnis, vorschau } from "@/lib/energie/planer";
 import { STEPS } from "@/lib/energie/planer-daten";
 import { Ergebnis } from "./Ergebnis";
 import { Modell } from "./Modell";
@@ -19,12 +20,13 @@ import type { Auswahl } from "./teile";
 const SCHRITTE = [SchrittFahrzeug, SchrittAufbau, SchrittPlatzierung, SchrittReise, SchrittBestand, SchrittGeraete];
 
 /** Fahrzeugtypen der Garage → Fahrzeuge des Planers (Crafter und Sprinter teilen sich einen Eintrag). */
-const AUS_GARAGE: Record<string, string> = { sprinter: "sprinter", crafter: "sprinter", ducato: "ducato", transit: "transit", daily: "daily", anderes: "anderes" };
+const AUS_GARAGE: Record<string, string> = { sprinter: SPRINTER_ID, crafter: "sprinter", ducato: "ducato", transit: "transit", daily: "daily", anderes: "anderes" };
 
 /** Startzustand, optional mit vorbelegtem Fahrzeug (Einstieg aus „Meine Garage“). Die Länge wählt die nächste Variante. */
 function anfang(start?: { fahrzeug?: string; laenge?: number }): PlanerZustand {
   const st = startZustand(), v = VEHICLES.find((x) => x.id === (AUS_GARAGE[start?.fahrzeug ?? ""] ?? start?.fahrzeug));
   if (!v) return st;
+  if (v.id === SPRINTER_ID) return mitKombi(st, kombiAusLaenge(start?.laenge));
   let variant: string | null = null;
   if (start?.laenge && isFinite(start.laenge)) {
     const naechste = ENERGIE_FAHRZEUGE.filter((f) => f.id === v.id).map((f) => ({ id: f.variante, d: Math.abs(f.laengeAussen.m - start.laenge!) })).sort((a, b) => a.d - b.d)[0];
@@ -83,7 +85,7 @@ export function Planer({ start }: { start?: { fahrzeug?: string; laenge?: number
   const buehne = <Modell st={ergebnis?.sv ?? st} r={ergebnis?.r ?? r} schritt={step} auswahl={auswahl} onAuswahl={setAuswahl} />;
 
   return (
-    <section className="seite scroll-mt-28 py-8 lg:py-12" ref={oben}>
+    <section className="seite scroll-mt-4 pb-8 pt-5 lg:pb-12 lg:pt-6" ref={oben}>
       <nav aria-label="Schritte" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-3">
         {STEPS.map((s, i) => (
           <button key={s} type="button" disabled={i > maxStep} aria-current={i === step ? "step" : undefined} onClick={() => gehe(i)}
@@ -96,7 +98,7 @@ export function Planer({ start }: { start?: { fahrzeug?: string; laenge?: number
       {step < 6 ? (
         <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-8">
           {/* Die Bühne bleibt beim Ausfüllen im Blick: am Handy klebt sie unter der Kopfzeile, am Laptop rechts */}
-          <div className="sticky top-[108px] z-20 -mx-5 h-[34vh] min-h-[220px] bg-dunkel sm:mx-0 sm:h-[360px] lg:top-32 lg:order-2 lg:h-[min(640px,calc(100vh-10rem))] lg:self-start">{buehne}</div>
+          <div className="sticky top-[108px] z-20 -mx-5 h-[34vh] min-h-[220px] bg-dunkel sm:mx-0 sm:h-[360px] lg:top-32 lg:order-2 lg:h-[min(640px,calc(100vh-14rem))] lg:self-start">{buehne}</div>
           <div className="buehne einblenden p-5 sm:p-8 lg:order-1" key={step}>
             <Schritt st={st} aendere={setSt} r={r} tier={tier} />
             <p role="status" className="mt-8 min-h-6 text-[15px] font-semibold">{fehlt.length ? "Noch offen: " + fehlt.join(", ") : ""}</p>
@@ -108,7 +110,7 @@ export function Planer({ start }: { start?: { fahrzeug?: string; laenge?: number
         </div>
       ) : ergebnis ? (
         <div className="mt-3">
-          <div ref={modell} className="h-[380px] scroll-mt-32 sm:h-[460px] lg:h-[min(680px,calc(100vh-11rem))]">{buehne}</div>
+          <div ref={modell} className="h-[380px] scroll-mt-32 sm:h-[460px] lg:h-[min(680px,calc(100vh-14rem))]">{buehne}</div>
           <div className="einblenden mt-10">
             <Ergebnis st={st} aendere={setSt} tier={tier} setTier={setTier} gehe={gehe} neu={neu} d={ergebnis} auswahl={auswahl} onAuswahl={ausListe} />
           </div>

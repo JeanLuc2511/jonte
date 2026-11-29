@@ -53,6 +53,11 @@ Beispieldaten, gebaut als Fundament für den echten Auftritt. Überblick und And
 - Energieplaner: Werte des Rechenkerns nie ändern, nur ergänzen. Das 3D-Modell rechnet nichts Eigenes, es zeigt `compute`.
   3D-Bausteine bekommen nur `(st, r, szene, fortschritt)`. Keine fremden 3D-Modelle, Fotos, Baupläne oder Herstellerlogos:
   Maße abtippen, Quelle in `QUELLEN` notieren, Unsicheres mit `geprueft: false`. Unter 60.000 Dreiecke pro Szene.
+  Einzige Ausnahme bei den Logos: Der Sprinter trägt den selbst modellierten Mercedes-Stern an Grill und Hecktür
+  (Entscheidung Jean-Luc, 29.11.2026). Schriftzüge und alle anderen Logos bleiben verboten, auch an Geräten.
+- Sprinter: Karosserie aus `public/modelle/sprinter/karosserie.glb`, gesetzt nach `aufbau.json`; Maße und echte Kombinationen
+  aus `werkstatt/masse/sprinter.json`. `werkstatt/` und `public/modelle/` gehören der Werkstatt-Sitzung: dort nur
+  `werkstatt/UEBERGABE.md` ändern, Wünsche an die Modelle in die Übergabe schreiben. Plan: `docs/05-sprinter-modell.md`, `docs/06-sprinter-buehne.md`.
   Kabeltabelle und Kabel-Schild tragen den Hinweis „Richtwerte, Einbau von einer Fachkraft prüfen lassen“.
   Gas und 230 V nie als Selbstbau-Anleitung zeigen.
 

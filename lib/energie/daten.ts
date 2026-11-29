@@ -141,3 +141,11 @@ export const LNAME: Record<string, string> = {wboiler:'Warmwasser-Boiler',wfrost
 /* Iveco Daily: steht in der Garage der Website, fehlte im Prototyp. Kommt hinten an die Liste, die Fahrzeuge des
    Prototyps bleiben unverändert. `lint` aus den Laderaumlängen des Herstellers (3,13 / 3,54 / 4,68 m), `off` geschätzt. */
 VEHICLES.push({id:'daily',n:'Iveco Daily',d:'Kastenwagen',fam:'kw',off:1.5,variants:[{id:'l2',n:'L2 (ca. 5,7 m)',cls:'mittel',lint:3.1},{id:'l3',n:'L3 (ca. 6,2 m)',cls:'mittel',lint:3.5},{id:'l4',n:'L4 (ca. 7,3 m)',cls:'gross',lint:4.7}]});
+/* Mercedes Sprinter (W907): eigener Eintrag statt Crafter-Stellvertreter. Variante = Länge + Bodengruppe
+   (Frontantrieb hat einen tieferen, 2 cm längeren Laderaumboden; Allrad rechnet wie Heckantrieb).
+   `lint` ist `masse.L` aus public/modelle/sprinter/aufbau.json – das Vergleichsskript prüft die Gleichheit.
+   Größenklasse nach Laderaumlänge: unter 3,9 m „mittel“, ab 3,9 m „gross“. `off` wie beim bisherigen Sprinter-Eintrag. */
+VEHICLES.push({id:'mb-sprinter',n:'Mercedes Sprinter',d:'Kastenwagen (W907)',fam:'kw',off:0.8,variants:[
+ {id:'kompakt-front',n:'Kompakt, Frontantrieb',cls:'mittel',lint:2.732},{id:'kompakt-heck',n:'Kompakt',cls:'mittel',lint:2.71},
+ {id:'standard-front',n:'Standard, Frontantrieb',cls:'mittel',lint:3.397},{id:'standard-heck',n:'Standard',cls:'mittel',lint:3.375},
+ {id:'lang-heck',n:'Lang',cls:'gross',lint:4.41},{id:'extralang-heck',n:'Extralang',cls:'gross',lint:4.81}]});

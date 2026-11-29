@@ -1,9 +1,9 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { Canvas, advance, useFrame, useThree } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import type { Group } from "three";
-import { ALLE_EBENEN, anteil, szene as szeneVon, weich, type Ebenen } from "@/lib/energie/ablauf";
+import { ALLE_EBENEN, anteil, szene as szeneVon, weich, type Ebenen, type Uhr } from "@/lib/energie/ablauf";
 import { masseFuer, type Masse } from "@/lib/energie/geometrie";
 import { einbau, wasserEinbau } from "@/lib/energie/kabelwege";
 import { waterModel, type Ergebnis, type PlanerZustand } from "@/lib/energie/kern";
@@ -14,9 +14,11 @@ import { Kabel } from "./Kabel";
 import { Kamera } from "./Kamera";
 import { Karosserie } from "./Karosserie";
 import { Solar } from "./Solar";
+import { Sprinter } from "./Sprinter";
+import { Bodenschatten, Studio } from "./Studio";
 import { Geraete, Technik } from "./Technik";
 import { Wasser } from "./Wasser";
-import { Stoff, Weich } from "./weich";
+import { Weich } from "./weich";
 
 export interface BuehneProps {
   st: PlanerZustand;
@@ -28,10 +30,16 @@ export interface BuehneProps {
   fortschritt: number;
   /** Kamera-Ansicht (Standard: die des Schritts). Beim Abspielen folgt sie den Szenen. */
   ansicht?: number;
-  /** Zeitleiste aktiv („Aufbau abspielen“): der Wagen rollt nach der Zeit ins Bild */
-  leiste?: boolean;
+  /** Laufende Uhr im Bildtakt – für Bewegungen, die nicht ruckeln dürfen (Auftritt, Türen, Säge) */
+  uhr?: React.RefObject<Uhr>;
+  /** Lackfarbe des Sprinters */
+  lack?: string;
+  /** reduzierte Bewegung: kein Auftritt, keine Kamerafahrten, Wechsel ohne Animation */
+  ruhig?: boolean;
   /** Entwickler-Modus (?dev=1): Dreiecke zählen, Kabellängen vergleichen */
   dev?: boolean;
+  /** Taktmodus: Die Bühne rendert nur, wenn ein Skript `window.__ccWeiter(dt)` ruft (bildgenaues Video) */
+  takt?: boolean;
   ebenen?: Ebenen;
   /** false hält das Rendern an (Bühne außerhalb des Bildschirms) */
   laeuft?: boolean;
@@ -42,7 +50,7 @@ export interface BuehneProps {
   onAuswahl?: (a: Auswahl) => void;
 }
 
-declare global { interface Window { __ccInfo?: Record<string, unknown> } }
+declare global { interface Window { __ccInfo?: Record<string, unknown>; __ccHalt?: number; __ccWechsel?: number; __ccModell?: (dt: number) => void; __ccWeiter?: (dt: number) => void } }
 
 function Bildgeber({ melde }: { melde: (hole: (() => string) | null) => void }) {
   const gl = useThree((s) => s.gl), szene = useThree((s) => s.scene), kamera = useThree((s) => s.camera);
@@ -59,72 +67,84 @@ function Zaehler() {
   return null;
 }
 
-/** Licht passend zur Reise: Sommer hell und warm, Winter kühl mit Schnee am Boden. */
-function Umgebung({ trip, t }: { trip: string | null; t: number }) {
-  const gilt = t >= szeneVon("reise").von - 0.01, winter = gilt && trip === "winter", kuehl = gilt && (trip === "winter" || trip === "langzeit");
-  const sommer = gilt && (trip === "urlaub" || trip === "wochenende");
-  return (
-    <>
-      <hemisphereLight args={[kuehl ? "#dfe9ff" : "#fff6dc", "#3a2c1c", sommer ? 1.3 : 1.1]} />
-      <directionalLight position={winter ? [-7, 4, 5] : [-4, 9, 6]} intensity={sommer ? 2.0 : winter ? 1.3 : 1.6} color={kuehl ? "#e6efff" : "#fff3d6"} />
-      <directionalLight position={[6, 4, -5]} intensity={0.45} color="#c1a2e5" />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.5, 0.004, 0.9]} raycast={() => null}>
-        <circleGeometry args={[11, 40]} />
-        <Stoff farbe="#eef2f6" opaz={winter ? 0.92 : 0} rauh={1} glatt />
-      </mesh>
-    </>
-  );
-}
-
-function Wagen({ m, t, ansicht, leiste, r, st, ebenen, auswahl, onAuswahl, dev }: {
-  m: Masse; t: number; ansicht: number; leiste: boolean; r: Ergebnis | null; st: PlanerZustand;
+function Wagen({ m, t, ansicht, schritt, uhr, lack, ruhig, r, st, ebenen, auswahl, onAuswahl, dev }: {
+  m: Masse; t: number; ansicht: number; schritt: number; uhr: React.RefObject<Uhr>; lack: string; ruhig: boolean; r: Ergebnis | null; st: PlanerZustand;
   ebenen: Ebenen; auswahl: Auswahl; onAuswahl: (a: Auswahl) => void; dev?: boolean;
 }) {
-  const rollt = useRef<Group>(null);
+  const hoch = useRef<Group>(null), rollt = useRef<Group>(null), nick = useRef<Group>(null);
   const e = useMemo(() => (r ? einbau(m, r, st) : null), [m, r, st]);
   const w = useMemo(() => (r && e ? wasserEinbau(m, r, st, waterModel(r, st), e) : null), [m, r, st, e]);
+  const glb = !!m.kombi;
   // Ab der Technik-Szene wird das Fahrerhaus durchsichtig, damit man die Leitung zur Starterbatterie sieht
   const hausOpaz = t >= szeneVon("technik").von ? 0.3 : 1;
-  // Der Wagen rollt ins Bild: beim ersten Erscheinen und am Anfang von „Aufbau abspielen“
-  const versatz = leiste ? (1 - weich(anteil(t, 0.1, 1.6))) * 7 : 0;
-  const schnitt = t > 3.05;
+  // Der Wagen rollt ins Bild, sobald er gewählt ist, und am Anfang von „Aufbau abspielen“
+  const versatz = ruhig ? 0 : (1 - weich(anteil(t, 0.1, 1.6))) * 7;
+  const schnitt = t > szeneVon("saegen").von + 0.2;
+  const innen = (
+    <>
+      {r && <Innenausbau m={m} r={r} st={st} t={t} sichtbar={ebenen.moebel} ohneBoden={glb} />}
+      {e && (
+        <>
+          <Solar e={e} t={t} sichtbar={ebenen.solar} karosserie={ebenen.karosserie} auswahl={auswahl} onAuswahl={onAuswahl} />
+          <Technik e={e} t={t} auswahl={auswahl} onAuswahl={onAuswahl} />
+          <Geraete e={e} t={t} auswahl={auswahl} onAuswahl={onAuswahl} />
+          <Kabel e={e} t={t} ebenen={ebenen} auswahl={auswahl} onAuswahl={onAuswahl} dev={dev} />
+          <Fluss e={e} t={t} ebenen={ebenen} />
+          {w && <Wasser w={w} t={t} sichtbar={ebenen.wasser} auswahl={auswahl} onAuswahl={onAuswahl} />}
+        </>
+      )}
+    </>
+  );
   return (
     <>
-      <Kamera m={m} ansicht={ansicht} technikX={r ? r.techPos : null} />
-      <Weich pos={[0, m.boden, 0]}>
-        <Weich pos={[versatz, 0, 0]} start={{ pos: [7, 0, 0] }} tempo={leiste ? 0.05 : 0.45}>
+      {/* Sprinter: Auftritt von der Fahrerseite gesehen, damit er von links ins Bild rollt. Ohne Türen-Show bleibt die Kamera stehen. */}
+      <Kamera m={m} ansicht={glb ? (ansicht === 0 ? 8 : ansicht) : ansicht === 7 ? 0 : ansicht} technikX={r ? r.techPos : null} ruhig={ruhig} />
+      <Bodenschatten m={m} rollt={rollt} />
+      {glb ? (
+        <group ref={hoch} position={[0, m.boden, 0]}>
           <group ref={rollt}>
-            <Karosserie m={m} schnitt={schnitt} rollt={rollt} sichtbar={ebenen.karosserie} hausOpaz={hausOpaz} />
-            {r && <Innenausbau m={m} r={r} st={st} t={t} sichtbar={ebenen.moebel} />}
-            {e && (
-              <>
-                <Solar e={e} t={t} sichtbar={ebenen.solar} karosserie={ebenen.karosserie} auswahl={auswahl} onAuswahl={onAuswahl} />
-                <Technik e={e} t={t} auswahl={auswahl} onAuswahl={onAuswahl} />
-                <Geraete e={e} t={t} auswahl={auswahl} onAuswahl={onAuswahl} />
-                <Kabel e={e} t={t} ebenen={ebenen} auswahl={auswahl} onAuswahl={onAuswahl} dev={dev} />
-                <Fluss e={e} t={t} ebenen={ebenen} />
-                {w && <Wasser w={w} t={t} sichtbar={ebenen.wasser} auswahl={auswahl} onAuswahl={onAuswahl} />}
-              </>
-            )}
+            <group ref={nick}>
+              <Suspense fallback={null}>
+                <Sprinter kombi={m.kombi!} uhr={uhr} hoch={hoch} rollt={rollt} nick={nick} sichtbar={ebenen.karosserie} lack={lack} ruhig={ruhig}
+                  bemassung={schritt === 0 && t > 2.3 && ebenen.karosserie} wand={m.wand} />
+              </Suspense>
+              {innen}
+            </group>
           </group>
+        </group>
+      ) : (
+        <Weich pos={[0, m.boden, 0]}>
+          <Weich pos={[versatz, 0, 0]} start={{ pos: [ruhig ? 0 : 7, 0, 0] }} tempo={0.06}>
+            <group ref={rollt}>
+              <Karosserie m={m} schnitt={schnitt} rollt={rollt} sichtbar={ebenen.karosserie} hausOpaz={hausOpaz} />
+              {innen}
+            </group>
+          </Weich>
         </Weich>
-      </Weich>
+      )}
     </>
   );
 }
 
 /** 3D-Bühne. Bekommt nur (st, r, szene, fortschritt) und rechnet daraus das Bild: gleiche Eingabe, gleiches Bild. */
 const NICHTS = () => {};
+const STEHT: Uhr = { zeit: 0 };
 
-export default function Buehne({ st, r, szene, fortschritt, ansicht, leiste = false, dev, ebenen = ALLE_EBENEN, laeuft = true, onBildgeber, auswahl = null, onAuswahl = NICHTS }: BuehneProps) {
-  const { vehicle, variant, roof } = st;
-  const m = useMemo(() => masseFuer({ vehicle, variant, roof }), [vehicle, variant, roof]);
+export default function Buehne({ st, r, szene, fortschritt, ansicht, uhr, lack = "#eceeef", ruhig = false, dev, takt = false, ebenen = ALLE_EBENEN, laeuft = true, onBildgeber, auswahl = null, onAuswahl = NICHTS }: BuehneProps) {
+  const { vehicle, variant, roof, kombi } = st;
+  const m = useMemo(() => masseFuer({ vehicle, variant, roof, kombi }), [vehicle, variant, roof, kombi]);
+  const eigeneUhr = useRef<Uhr>(STEHT);
+  useEffect(() => {
+    if (!takt) return;
+    let sim = 0;
+    window.__ccWeiter = (dt) => { window.__ccModell?.(dt); sim += dt; advance(sim); };
+    return () => { delete window.__ccWeiter; };
+  }, [takt]);
   return (
-    <Canvas frameloop={laeuft ? "always" : "never"} onPointerMissed={() => onAuswahl(null)} dpr={[1, 1.6]} camera={{ fov: 32, near: 0.2, far: 90, position: [-7, 3.4, 7] }} gl={{ antialias: true, powerPreference: "high-performance" }}>
+    <Canvas frameloop={laeuft && !takt ? "always" : "never"} onPointerMissed={() => onAuswahl(null)} dpr={[1, 1.6]} camera={{ fov: 32, near: 0.2, far: 90, position: [-7, 3.4, 7] }} gl={{ antialias: true, powerPreference: "high-performance" }}>
       <color attach="background" args={["#1e1409"]} />
-      <Umgebung trip={st.trip} t={fortschritt} />
-      <gridHelper args={[60, 60, "#4a3a26", "#33271a"]} position={[0, 0, 0]} />
-      {m && <Wagen key={m.familie} m={m} t={fortschritt} ansicht={ansicht ?? szene} leiste={leiste} r={r} st={st} ebenen={ebenen} auswahl={auswahl} onAuswahl={onAuswahl} dev={dev} />}
+      <Studio trip={st.trip} t={fortschritt} />
+      {m && <Wagen key={m.familie} m={m} t={fortschritt} ansicht={ansicht ?? szene} schritt={szene} uhr={uhr ?? eigeneUhr} lack={lack} ruhig={ruhig} r={r} st={st} ebenen={ebenen} auswahl={auswahl} onAuswahl={onAuswahl} dev={dev} />}
       {onBildgeber && <Bildgeber melde={onBildgeber} />}
       {dev && <Zaehler />}
     </Canvas>

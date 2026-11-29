@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { CONFIG, TIERS } from "@/lib/energie/daten";
 import { fmt1, type Ergebnis as Rechnung, type PlanerZustand, type StufeId, type Teil } from "@/lib/energie/kern";
-import { de, dur, eur, planCode, powerPick, tage, type ErgebnisDaten } from "@/lib/energie/planer";
+import { de, dur, eur, fahrzeugTitel, planCode, powerPick, tage, type ErgebnisDaten } from "@/lib/energie/planer";
+import { SPRINTER_ID, kombiName } from "@/lib/energie/sprinter";
 import { WHY } from "@/lib/energie/planer-daten";
 import { Beispiel } from "@/components/Bausteine";
 import { Grundriss2D } from "./Grundriss2D";
@@ -243,7 +244,7 @@ export function Ergebnis({ st, aendere, tier, setTier, gehe, neu, d, auswahl, on
     <>
       <p className="eyebrow">Ergebnis</p>
       <h2 className="display-l mt-5">Dein Strom- und Wassersystem</h2>
-      <p className="lead mt-4">{r.veh.n} {r.vr.n}, Grundriss „{r.layout.n}“, {r.people === 1 ? "solo" : r.people === 2 ? "zu zweit" : "Familie"}{st.dog ? " mit Hund" : ""}, {r.trip.n}, {tage(r.days)} autark. <Beispiel>Produkte und Preise sind Platzhalter</Beispiel></p>
+      <p className="lead mt-4">{fahrzeugTitel(r.veh)} {st.vehicle === SPRINTER_ID ? kombiName(st.kombi ?? "") : r.vr.n}, Grundriss „{r.layout.n}“, {r.people === 1 ? "solo" : r.people === 2 ? "zu zweit" : "Familie"}{st.dog ? " mit Hund" : ""}, {r.trip.n}, {tage(r.days)} autark. <Beispiel>Produkte und Preise sind Platzhalter</Beispiel></p>
 
       {fr && <Zettel className="mt-6"><b>Angepasst an dein Budget von ca. {eur(st.budget!)}:</b> Du stehst jetzt {dur(r.daysNoSun)} autark (vorher {dur(r0.daysNoSun)}). Verbrauch {de(r.dailyWh)} Wh pro Tag (vorher {de(r0.dailyWh)} Wh), Batterie {r.batAh} Ah / {r.U} V (vorher {r0.batAh} Ah / {r0.U} V){r.invW ? `, Wechselrichter ${r.invW} W` : ", kein Wechselrichter mehr"}. Wasser: {W.lf} Liter Frischwasser, reicht ca. {dur(W.daysF)}{W.lf !== W0.lf ? ` (vorher ${W0.lf} Liter)` : ""}.</Zettel>}
       <AutarkieBox r={r} aendere={aendere} gehe={gehe} />

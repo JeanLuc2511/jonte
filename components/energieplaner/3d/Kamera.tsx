@@ -17,9 +17,11 @@ const ANSICHTEN: { r: [number, number, number]; f: number; technik?: boolean }[]
   { r: [-0.12, 0.55, 0.9], f: 0.62, technik: true }, // 4 Bestand / Technik: nah am Technikfach
   { r: [0.14, 0.6, 0.85], f: 0.9 },    // 5 Geräte
   { r: [-0.26, 0.52, 0.86], f: 0.95 }, // 6 Ergebnis
+  { r: [0.8, 0.26, 0.56], f: 1.0 },   // 7 Türen: von hinten rechts in den Laderaum schauen
+  { r: [-0.68, 0.24, -0.7], f: 1.08 }, // 8 Auftritt Sprinter: von vorn auf die Fahrerseite, der Wagen rollt von links ins Bild
 ];
 
-export function Kamera({ m, ansicht, technikX }: { m: Masse; ansicht: number; technikX: number | null }) {
+export function Kamera({ m, ansicht, technikX, ruhig }: { m: Masse; ansicht: number; technikX: number | null; ruhig?: boolean }) {
   const steuer = useRef<OrbitControlsImpl>(null);
   const frei = useRef(false), erstes = useRef(true);
   const kamera = useThree((s) => s.camera) as PerspectiveCamera;
@@ -42,7 +44,8 @@ export function Kamera({ m, ansicht, technikX }: { m: Masse; ansicht: number; te
 
   useFrame((_, dt) => {
     const s = steuer.current; if (!s || frei.current) return;
-    if (erstes.current) { kamera.position.set(...ziel.pos); s.target.set(...ziel.blick); erstes.current = false; }
+    // reduzierte Bewegung: keine Kamerafahrt, die Ansicht springt
+    if (erstes.current || ruhig) { kamera.position.set(...ziel.pos); s.target.set(...ziel.blick); erstes.current = false; }
     damp3(kamera.position, ziel.pos, 0.4, dt); damp3(s.target, ziel.blick, 0.4, dt);
     s.update();
   });
