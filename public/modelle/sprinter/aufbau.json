@@ -7,7 +7,7 @@
    "laenge": 1.0
   },
   "front": {
-   "dreiecke": 4152,
+   "dreiecke": 4356,
    "laenge": null
   },
   "feld_normal": {
@@ -190,7 +190,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.405
    },
-   "dreiecke": 11728
+   "dreiecke": 11932
   },
   "kompakt-hoch-front-einzel": {
    "teile": [
@@ -300,7 +300,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.695
    },
-   "dreiecke": 11827
+   "dreiecke": 12031
   },
   "standard-normal-front-einzel": {
    "teile": [
@@ -404,7 +404,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.405
    },
-   "dreiecke": 11728
+   "dreiecke": 11932
   },
   "standard-hoch-front-einzel": {
    "teile": [
@@ -514,7 +514,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.695
    },
-   "dreiecke": 11827
+   "dreiecke": 12031
   },
   "kompakt-normal-heck-einzel": {
    "teile": [
@@ -618,7 +618,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.393
    },
-   "dreiecke": 11728
+   "dreiecke": 11932
   },
   "standard-normal-heck-einzel": {
    "teile": [
@@ -722,7 +722,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.393
    },
-   "dreiecke": 11728
+   "dreiecke": 11932
   },
   "standard-hoch-heck-einzel": {
    "teile": [
@@ -832,7 +832,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 11827
+   "dreiecke": 12031
   },
   "lang-hoch-heck-einzel": {
    "teile": [
@@ -942,7 +942,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 11827
+   "dreiecke": 12031
   },
   "lang-superhoch-heck-einzel": {
    "teile": [
@@ -1052,7 +1052,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.917
    },
-   "dreiecke": 11827
+   "dreiecke": 12031
   },
   "extralang-hoch-heck-einzel": {
    "teile": [
@@ -1168,7 +1168,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 12045
+   "dreiecke": 12249
   },
   "extralang-superhoch-heck-einzel": {
    "teile": [
@@ -1284,7 +1284,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.917
    },
-   "dreiecke": 12045
+   "dreiecke": 12249
   },
   "standard-normal-heck-zwilling": {
    "teile": [
@@ -1388,7 +1388,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.393
    },
-   "dreiecke": 12624
+   "dreiecke": 12828
   },
   "standard-hoch-heck-zwilling": {
    "teile": [
@@ -1498,7 +1498,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 12723
+   "dreiecke": 12927
   },
   "lang-hoch-heck-zwilling": {
    "teile": [
@@ -1608,7 +1608,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 12723
+   "dreiecke": 12927
   },
   "lang-superhoch-heck-zwilling": {
    "teile": [
@@ -1718,7 +1718,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.917
    },
-   "dreiecke": 12723
+   "dreiecke": 12927
   },
   "extralang-hoch-heck-zwilling": {
    "teile": [
@@ -1834,7 +1834,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 12941
+   "dreiecke": 13145
   },
   "extralang-superhoch-heck-zwilling": {
    "teile": [
@@ -1950,7 +1950,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.917
    },
-   "dreiecke": 12941
+   "dreiecke": 13145
   },
   "standard-normal-allrad-einzel": {
    "teile": [
@@ -2054,7 +2054,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.528
    },
-   "dreiecke": 11728
+   "dreiecke": 11932
   },
   "standard-hoch-allrad-einzel": {
    "teile": [
@@ -2164,7 +2164,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.818
    },
-   "dreiecke": 11827
+   "dreiecke": 12031
   },
   "lang-hoch-allrad-einzel": {
    "teile": [
@@ -2274,11 +2274,11 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.818
    },
-   "dreiecke": 11827
+   "dreiecke": 12031
   }
  },
  "dreieckeMax": {
   "kombination": "extralang-hoch-heck-zwilling",
-  "dreiecke": 12941
+  "dreiecke": 13145
  }
 }

@@ -487,9 +487,9 @@ def front():
         (0.110, 1.130, HALB - 0.012, 0.17, 0.42),
         (0.400, 1.200, HALB - 0.004, 0.19, Z_SCHWELLER + BODEN_REF),
         (0.700, 1.260, HALB, 0.20, Z_SCHWELLER + BODEN_REF),
-        (0.980, 1.330, HALB, 0.20, Z_SCHWELLER + BODEN_REF),
-        (1.360, 1.830, HALB, 0.19, Z_SCHWELLER + BODEN_REF),
-        (1.700, z_kab_road - 0.05, HALB, 0.16, Z_SCHWELLER + BODEN_REF),
+        (0.980, 1.330, HALB, 0.13, Z_SCHWELLER + BODEN_REF),
+        (1.360, 1.830, HALB, 0.12, Z_SCHWELLER + BODEN_REF),
+        (1.700, z_kab_road - 0.05, HALB, 0.12, Z_SCHWELLER + BODEN_REF),
         (1.840, z_kab_road, HALB, 0.14, Z_SCHWELLER + BODEN_REF),
         (xa, z_kab_road, HALB, 0.14, Z_SCHWELLER + BODEN_REF),
     ]
@@ -551,6 +551,10 @@ def front():
         bh = 0.45 - (0.45 - 0.385) * (zz - gz0) / (gz1 - gz0) - 0.03
         teile_.append(wb.kasten("lamelle", xv - 0.055, xv - 0.025, Y_M - bh, Y_M + bh, zz - 0.026, zz + 0.026, "felge", fase=0.014, segmente=2))
 
+    # Emblem-Platz: neutrale runde Plakette auf der mittleren Lamelle (kein Markenzeichen)
+    z_mitte = gz0 + 0.04 + (gz1 - gz0 - 0.08) * 0.5
+    teile_.append(wb.zylinder("plakette", (xv - 0.062, Y_M, z_mitte), 0.072, 0.016, "felge", achse="X", segmente=24, fase=0.004))
+
     # --- Scheinwerfer: breit, oben der Haubenkante folgend, innen spitz zum Grill, um die Ecke gezogen.
     #     Helle Linse mit dunklem Einsatz → heller Rand oben und außen (Tagfahrlicht-Bogen).
     for seite in (-1, 1):
@@ -602,7 +606,7 @@ def front():
         return pts[-1][1]
     ws = []
     xs = [X_WS0 + 0.03, X_WS0 + 0.25, X_WS1 - 0.25, X_WS1 - 0.03]
-    breit_u, breit_o = HALB - 0.26, HALB - 0.24
+    breit_u, breit_o = HALB - 0.135, HALB - 0.19   # W907: Scheibe fast über die ganze Breite, oben etwas schmaler
     for i, x in enumerate(xs):
         bh = breit_u + (breit_o - breit_u) * i / 3
         z = dach_z(x) + 0.006
@@ -621,14 +625,17 @@ def front():
             if z0 <= zq <= z1 and z1 > z0:
                 return e0 + (e1 - e0) * (zq - z0) / (z1 - z0)
         return h_ref[-1][0]
-    z_fu = Z_SCHULTER + 0.06
-    z_fo = Z_KAB - 0.17
+    # W907-Proportionen (über Fahrbahn): Brüstung 1,15 m vorn am Spiegeldreieck, 1,27 m an der B-Säule,
+    # Oberkante 2,08 m – das Fenster ist eher breit als hoch.
+    z_fu = zb(1.15)
+    z_fo = zb(2.08)
     # A-Säule: Linie von Scheibenfuß zur Dachkante
     def x_a(zq):
         t = (zq - dach_z(X_WS0)) / (dach_z(X_WS1) - dach_z(X_WS0))
         return X_WS0 + 0.10 + t * (X_WS1 - X_WS0) + 0.06
     x_tuer_h = -0.16  # Hinterkante Fahrertür (B-Säule)
-    fenster = [(x_a(z_fu) + 0.05, z_fu), (x_tuer_h - 0.06, z_fu + 0.02), (x_tuer_h - 0.06, z_fo), (x_a(z_fo) + 0.05, z_fo)]
+    fenster = [(x_a(z_fu) + 0.03, z_fu), (x_a(z_fu) + 0.24, zb(1.22)), (x_tuer_h - 0.07, zb(1.27)),
+               (x_tuer_h - 0.07, z_fo - 0.06), (x_tuer_h - 0.13, z_fo), (x_a(z_fo) + 0.05, z_fo)]
     for seite in (-1, 1):
         ya = Y_F if seite > 0 else Y_B
         verts = []
@@ -636,14 +643,16 @@ def front():
             verts.append((x, ya - seite * (einzug(zz) - 0.004), zz))
         for x, zz in fenster:
             verts.append((x, ya - seite * (einzug(zz) + 0.004), zz))
-        faces = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]
+        k = len(fenster)
+        faces = [list(range(k)), list(range(2 * k - 1, k - 1, -1))]
+        faces += [[i, k + i, k + (i + 1) % k, (i + 1) % k] for i in range(k)]
         f = wb.objekt("seitenscheibe", verts, faces, "glas")
         wb.normalen_nach_aussen(f)
         teile_.append(f)
         # Türfugen (vorn hinter dem Radlauf, hinten an der B-Säule) und Griff
         for xf in (ACHSE_V + r_aus + 0.10, x_tuer_h):
             teile_.append(wb.kasten("fuge", xf - 0.003, xf + 0.003, min(ya, ya + seite * 0.004), max(ya, ya + seite * 0.004) + 0.0001,
-                                    Z_SCHWELLER + 0.05, z_fu - 0.02, "kunststoff", fase=0.0))
+                                    Z_SCHWELLER + 0.05, zb(1.25), "kunststoff", fase=0.0))
         teile_.append(wb.kasten("griff", x_tuer_h - 0.30, x_tuer_h - 0.12, min(ya, ya + seite * 0.018), max(ya, ya + seite * 0.018),
                                 Z_SCHULTER - 0.06, Z_SCHULTER - 0.02, "kunststoff", fase=0.008))
         # Spiegel: Arm + großes Gehäuse, schwarz

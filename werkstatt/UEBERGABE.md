@@ -5,6 +5,16 @@ Nächstes tun soll, offene Fragen.
 
 ---
 
+## 29.11.2026 – Werkstatt, W1 Nachtrag nach Rückmeldung Jean-Luc
+
+- Jean-Luc: Kontaktbogen passt. Fenster an die W907-Proportionen angepasst: Seitenscheibe breiter als hoch
+  (Brüstung 1,15–1,27 m, Oberkante 2,08 m über Fahrbahn, Knick am Spiegeldreieck, hinten oben gerundet),
+  Windschutzscheibe fast über die ganze Breite. Spiegel sitzen jetzt auf Brüstungshöhe.
+- Neutrale runde Plakette in der Grillmitte (Material `felge`) als Platz für das Emblem – **kein Mercedes-Stern**
+  (Regel aus `werkstatt/CLAUDE.md` und `docs/05-sprinter-modell.md`). Jean-Luc wünscht sich den Stern; offen, ob die
+  Regel geändert wird. Bis dahin bleibt die Plakette leer.
+- Knoten, `aufbau.json`-Schema und Lage der Teile unverändert. **Als Nächstes: Web-Sitzung S1.**
+
 ## 29.11.2026 – Werkstatt, Schritt W1 fertig (Sprinter)
 
 **Fertig**
