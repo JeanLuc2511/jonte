@@ -56,7 +56,7 @@ Nie gleichzeitig. Jede Sitzung beginnt mit `git pull --rebase` und endet mit Com
   Seite als Nächstes tun soll, offene Fragen. Die Sitzungen kennen sich nicht, nur über diese Datei und das Repo.
 - **Modell-Vertrag:** `docs/modelle/VERTRAG.md` legt fest, was jede GLB-Datei enthält: Dateiname, Knotennamen,
   Ursprung, Achsen, Einheit, Dreiecksgrenze, Materialnamen, benannte bewegliche Teile (z. B. `deckel`, `tuer`).
-  Die Web-Sitzung schreibt ihn in Phase B, die Werkstatt hält sich daran. Änderungen nur über die Übergabe.
+  Die Web-Sitzung schreibt ihn in Schritt 1, die Werkstatt hält sich daran. Änderungen nur über die Übergabe.
 - **Lokal braucht es kein `npm install`.** Die Werkstatt braucht nur Git, Node (für `npx`) und Blender.
   Getestet wird die Website in der Cloud und in der Vercel-Vorschau des Zweigs.
 - **Konflikte vermeiden:** Jede Sitzung fasst nur ihre eigenen Ordner an. Kommt es doch zu einem Konflikt,
