@@ -1,0 +1,6 @@
+*.blend
+*.blend1
+.env.local
+.DS_Store
+__pycache__/
+/tmp/

@@ -12,8 +12,8 @@ bei denen man ohne Beschriftung sieht, was sie sind: Bett, Küche, Kaffeemaschin
 - **Nur der Sprinter.** Erst wenn er überzeugt, folgen die anderen Fahrzeuge nach demselben Muster.
 - **Alle echten Varianten.** Länge, Radstand, Dach und Antrieb wie beim aktuellen Sprinter (Baureihe W907),
   nur Kombinationen, die es ab Werk gibt.
-- **Eine Quelle für alle Maße.** Dieselbe Tabelle (`lib/daten/modelle/sprinter.json`) steuert Rechenkern,
-  Planer-Auswahl, Blender-Skript und 3D-Bühne.
+- **Eine Quelle für alle Maße.** `werkstatt/masse/sprinter.json` steuert Rechenkern, Planer-Auswahl,
+  Blender-Skripte und 3D-Bühne.
 - **Größen aus dem System.** Eine 280-Ah-Batterie ist im Modell größer als eine 100-Ah-Batterie,
   vier Solarmodule liegen als vier Module auf dem Dach, ein 2.000-W-Wechselrichter ist größer als einer mit 600 W.
 
@@ -21,52 +21,34 @@ bei denen man ohne Beschriftung sieht, was sie sind: Bett, Küche, Kaffeemaschin
 
 Es gibt keine Browser-Version von Blender. Browser-Werkzeuge wie Spline oder Vectary muss ein Mensch per Maus
 bedienen, Claude kann dort nicht bauen. Deshalb baut Claude Code die Modelle mit Python-Skripten (`bpy`),
-die Blender ohne Oberfläche ausführt: `blender -b --factory-startup -P scripts/modelle/<skript>.py -- <optionen>`.
+die Blender ohne Oberfläche ausführt.
 
-- **Blender läuft auf Jean-Lucs Rechner** und wird dort von einer lokalen Claude-Code-Sitzung gesteuert
-  (Abschnitt „Arbeitsteilung und Git“). Die Skripte laufen genauso headless in jeder anderen Umgebung mit Blender.
-- **Pfad zu Blender** steht in `.env.local` als `BLENDER_PFAD` (nicht eingecheckt). `scripts/modelle/bauen.mjs`
-  liest ihn und ruft Blender auf. Ohne Pfad bricht es mit einer klaren Meldung ab.
-- **Feste Blender-Version:** die Hauptversion, die Jean-Luc installiert hat. Sie wird in `scripts/modelle/README.md`
-  notiert. Jedes Skript prüft beim Start `bpy.app.version` und warnt bei Abweichung.
-- **Modellieren mit Augen:** Skript ausführen → Vorschau aus mehreren Blickwinkeln rendern (Eevee oder Workbench,
-  klein, wenige Sekunden) → Bilder ansehen → mit Maßen und Vorbildern vergleichen → korrigieren. So lange, bis es stimmt.
-- **Ergebnis:** GLB-Dateien in `public/modelle/`, komprimiert mit `npx @gltf-transform/cli` (meshopt).
-  Die Modelle sind selbst gebaut. Es gibt keine Lizenzfragen, das öffentliche Repo ist in Ordnung.
-- **Die Skripte sind die Quelle.** Wer ein Modell ändern will, ändert das Skript und erzeugt neu.
-  Skripte, GLB-Dateien und Vorschaubilder werden eingecheckt. `.blend`-Dateien nicht (`*.blend`, `*.blend1`
-  in `.gitignore`), außer als bewusst abgelegte Arbeitsdatei in `scripts/modelle/arbeit/`.
-- **Rückfall:** Klappt Blender nicht, baut Claude Code dieselbe Teilestruktur direkt mit three.js
-  (Extrude mit Fase, Lathe, `three-bvh-csg`) und notiert das im Abschnitt „Entscheidungen“.
+- **Blender 5.3 läuft auf Jean-Lucs MacBook** und wird von einer lokalen Claude-Code-Sitzung gesteuert, der Werkstatt.
+- **Modellieren mit Augen:** Skript ausführen → Vorschau rendern → Bild ansehen → mit Maßen vergleichen → korrigieren.
+- **Die Skripte sind die Quelle.** Skripte, GLB-Dateien und Vorschaubilder werden eingecheckt, `.blend`-Dateien nicht.
+- Die Modelle sind selbst gebaut. Es gibt keine Lizenzfragen, das öffentliche Repo ist in Ordnung.
 
 ## Arbeitsteilung und Git
 
-Zwei Claude-Code-Sitzungen arbeiten nacheinander auf **einem** Zweig: `claude/jolly-darwin-6q2tfg`.
-Nie gleichzeitig. Jede Sitzung beginnt mit `git pull --rebase` und endet mit Commit und Push.
+Zwei Claude-Code-Sitzungen arbeiten **nacheinander** auf einem Zweig: `claude/jolly-darwin-6q2tfg`.
+Jede beginnt mit `git pull --rebase` und endet mit Commit, Push und einem Eintrag in `werkstatt/UEBERGABE.md`.
 
 | Sitzung | Wo | Macht | Gehört ihr |
 | --- | --- | --- | --- |
-| **Web** | Cloud (bisherige Sitzung) | Maßtabelle, Rechenkern, Planer, Einbau der Modelle in die Bühne, Animationen, Licht, Leistung, lint und build | `lib/`, `components/`, `app/`, `package.json` |
-| **Werkstatt** | lokal bei Jean-Luc, mit Blender | Blender-Skripte, Modelle, Vorschaubilder | `scripts/modelle/`, `public/modelle/`, `docs/modelle/` |
+| **Web** | Cloud | Rechenkern, Planer, Einbau der Modelle, Animationen, Licht, Leistung, lint und build | alles außer den Werkstatt-Ordnern |
+| **Werkstatt** | lokal bei Jean-Luc, Ordner „Camp & Camper“ | Maße recherchieren, Blender-Skripte, Modelle, Vorschaubilder | `werkstatt/`, `public/modelle/` |
 
-- **Gemeinsame Maße als JSON:** `lib/daten/modelle/sprinter.json` ist die eine Quelle. TypeScript importiert sie,
-  die Blender-Skripte lesen sie mit Python. Ändern darf sie nur die Web-Sitzung. Braucht die Werkstatt ein neues Maß,
-  schreibt sie es in die Übergabe.
-- **Übergabe:** `docs/modelle/UEBERGABE.md`. Jede Sitzung schreibt am Ende hinein: was fertig ist, was die andere
-  Seite als Nächstes tun soll, offene Fragen. Die Sitzungen kennen sich nicht, nur über diese Datei und das Repo.
-- **Modell-Vertrag:** `docs/modelle/VERTRAG.md` legt fest, was jede GLB-Datei enthält: Dateiname, Knotennamen,
-  Ursprung, Achsen, Einheit, Dreiecksgrenze, Materialnamen, benannte bewegliche Teile (z. B. `deckel`, `tuer`).
-  Die Web-Sitzung schreibt ihn in Schritt 1, die Werkstatt hält sich daran. Änderungen nur über die Übergabe.
-- **Lokal braucht es kein `npm install`.** Die Werkstatt braucht nur Git, Node (für `npx`) und Blender.
-  Getestet wird die Website in der Cloud und in der Vercel-Vorschau des Zweigs.
-- **Konflikte vermeiden:** Jede Sitzung fasst nur ihre eigenen Ordner an. Kommt es doch zu einem Konflikt,
-  wird er nicht automatisch aufgelöst, sondern in der Übergabe beschrieben.
+- **Die Werkstatt hat nicht das ganze Repo.** Ihr Ordner ist ein Sparse-Checkout mit nur `werkstatt/`,
+  `public/modelle/`, `.gitignore` und dieser Datei. Kein `npm install`, wenig Speicher.
+- **Alles für die Werkstatt** steht in `werkstatt/`: `CLAUDE.md` (Regeln), `PLAN.md` (Schritte W1 und W2),
+  `VERTRAG.md` (Dateien, Knoten, Koordinaten, Grenzen), `UEBERGABE.md`.
+- **Die Web-Sitzung liest** `werkstatt/masse/sprinter.json`, `werkstatt/masse/objekte.json`,
+  `public/modelle/sprinter/aufbau.json` und die GLB-Dateien. Sie ändert in `werkstatt/` nur die Übergabe.
 
 ## Sprinter-Varianten
 
-Neue Datei `lib/daten/modelle/sprinter.json`, eigener Sprinter statt Crafter-Stellvertreter.
-`lib/daten/energie-fahrzeuge.ts` liest sie für den Sprinter ein.
-Der Crafter bleibt als eigenes Fahrzeug.
+Datei `werkstatt/masse/sprinter.json` (Schema in `werkstatt/VERTRAG.md`), eigener Sprinter statt
+Crafter-Stellvertreter. Die Website liest sie direkt ein. Der Crafter bleibt als eigenes Fahrzeug.
 
 | Merkmal | Ausprägungen (W907, Kastenwagen) |
 | --- | --- |
@@ -89,17 +71,11 @@ Der Crafter bleibt als eigenes Fahrzeug.
 
 Damit der Wagen beim Längenwechsel weiter sichtbar wächst, besteht er aus Segmenten:
 
-| Segment | Inhalt | Verhalten |
-| --- | --- | --- |
-| `front` | Motorhaube, Kühlermaske (stilisiert, ohne Stern), Scheinwerfer, Stoßfänger, Frontscheibe, Fahrerhaus, Türen, Spiegel | gleich für alle Längen |
-| `dach_uebergang_*` | Übergang Fahrerhaus → Normal-, Hoch-, Superhochdach | je Dach ein Teil |
-| `mitte` | Seitenwände, Sicken, Dach | aus wiederholten Feldern zusammengesetzt, **nicht gestreckt**: Anzahl und Breite der Felder je Länge, damit nichts verzerrt |
-| `achse_hinten` | Radhaus außen und innen, Räder, bei Bedarf Zwilling | wandert mit dem Radstand |
-| `heck` | Hecktüren, senkrechte Rückleuchten, Stoßfänger | wandert mit der Länge |
-| `schiebetuer` | Beifahrerseite | kann für die Animation aufgleiten |
-| `innen` | Blechinnenseite mit Spriegeln, Radkästen, Boden, Säulen | für das Schnittmodell |
+Front, Übergang zum höheren Dach, Wandfelder, Abschnitt über der Hinterachse, Schiebetür, Heck und Räder sind
+eigene Teile. Die Wandfelder werden wiederholt und nur leicht gestreckt, damit nichts verzerrt. Wo jedes Teil je
+Kombination steht, rechnet die Werkstatt aus und liefert es in `aufbau.json`. Die Website setzt die Teile und
+animiert dazwischen. Knotennamen, Ursprung und Achsen: `werkstatt/VERTRAG.md`.
 
-- Knotennamen nach diesem Schema, Ursprung und Achsen wie in `04-energieplaner-3d.md` (Trennwand, Boden, Fahrerseite).
 - **Erkennungsmerkmale stilisiert betonen:** Frontpartie und Scheinwerferform, ausgestellte Radläufe, Seitensicke,
   hohe senkrechte Rückleuchten, Stufe zum Hochdach. Kein Stern, keine Schriftzüge.
 - **Schnittmodell** künftig per Schnittebene (Clipping) statt durchsichtiger Wand. Die Kante der Schnittfläche
@@ -108,7 +84,7 @@ Damit der Wagen beim Längenwechsel weiter sichtbar wächst, besteht er aus Segm
 
 ## Bibliothek: Möbel, Geräte, Technik
 
-Jedes Objekt ein eigenes kleines Modell in Blender, mit echten Maßen in `lib/daten/energie-objekte.ts`.
+Jedes Objekt ein eigenes kleines Modell in Blender, mit echten Maßen in `werkstatt/masse/objekte.json`.
 Wo die Größe vom Ergebnis abhängt, steht die Regel dabei (z. B. Batterie nach Ah, Kühlschrank nach Litern).
 
 | Gruppe | Objekte | Kleine Animation |
@@ -136,26 +112,21 @@ Wo die Größe vom Ergebnis abhängt, steht die Regel dabei (z. B. Batterie nach
 
 ## Phasen
 
-Die Phasen laufen abwechselnd in der Web- und der Werkstatt-Sitzung, in dieser Reihenfolge.
-Jede Phase endet mit Commit, Push und einem Eintrag in `docs/modelle/UEBERGABE.md`.
-Die Web-Sitzung pusht nur mit grünem `npm run lint`, `npm run build` und `npm run energie:vergleich`.
-
 | Schritt | Sitzung | Inhalt | Fertig, wenn |
 | --- | --- | --- | --- |
-| 1. Maße und Vertrag | Web | `lib/daten/modelle/sprinter.json` mit allen Varianten, Kombinationen und Quellen. Neues Fahrzeug `mb-sprinter` im Rechenkern, Auswahl im Planer. `VERTRAG.md`, leere `UEBERGABE.md`, `.gitignore` für `.blend`. Lader in der Bühne, der eine GLB nach Vertrag lädt und sonst das bisherige Modell zeigt | Planer bietet nur echte Kombinationen an, Vergleichsskript grün, Vercel-Vorschau läuft |
-| 2. Werkbank | Werkstatt | `scripts/modelle/` mit `bauen.mjs`, gemeinsamen Python-Helfern (Maße laden, Fase, Materialien, Vorschau rendern, GLB exportieren, Dreiecke zählen), README mit Blender-Version. Ein Testobjekt nach Vertrag | Testobjekt liegt als GLB in `public/modelle/`, Vorschaubild in `docs/modelle/` |
-| 3. Karosserie | Werkstatt | Sprinter in Segmenten für alle Längen, Dächer, Antriebe, Bereifung. Kontaktbogen aus vier Blickwinkeln je Variante | Man erkennt auf den Bildern einen Sprinter. Jean-Luc schaut drüber, bevor es weitergeht |
-| 4. Einbau Karosserie | Web | Segmente laden, Längen- und Dachwechsel animiert, Achse wandert, Schnittebene, Platzhalter-Modell nur noch als Rückfall | Wechsel Kompakt → Extralang wächst flüssig, auch in der Vercel-Vorschau |
-| 5. Bibliothek | Werkstatt | Alle Möbel, Geräte und Technik aus der Tabelle, mit benannten beweglichen Teilen | Jedes Objekt ist auf dem Kontaktbogen ohne Beschriftung erkennbar |
-| 6. Einbau Bibliothek | Web | Objekte an ihre Plätze, Größen aus dem Ergebnis, Animationen | Batterie, Solar, Wechselrichter und Kühlschrank ändern sichtbar ihre Größe mit der Planung |
-| 7. Licht und Feinschliff | Web | Lichtflächen, Schatten, Materialien, Leistung; bei Bedarf Rückfragen an die Werkstatt über die Übergabe | Leistungsgrenzen eingehalten, Kontaktbogen und Vorschau-Link für Jean-Luc |
+| W1 | Werkstatt | Maße recherchieren, Werkbank, Sprinter-Karosserie, `aufbau.json`, Kontaktbogen | Man erkennt auf dem Kontaktbogen einen Sprinter. Jean-Luc schaut drüber |
+| S1 | Web | `mb-sprinter` in Rechenkern und Planer aus `sprinter.json`, nur echte Kombinationen. Karosserie aus `karosserie.glb` und `aufbau.json`, Längen- und Dachwechsel animiert, Schnittebene, bisheriges Modell nur noch als Rückfall | lint, build und energie:vergleich grün, Wechsel Kompakt → Extralang wächst flüssig in der Vercel-Vorschau |
+| W2 | Werkstatt | Bibliothek: Möbel, Geräte, Technik, Solar, `objekte.json`, Kontaktbogen | Jedes Objekt ohne Beschriftung erkennbar |
+| S2 | Web | Bibliothek einbauen, Größen aus dem Ergebnis, Animationen, Licht und Material, Leistung | Batterie, Solar, Wechselrichter und Kühlschrank ändern sichtbar ihre Größe, Leistungsgrenzen eingehalten |
+
+Details der Werkstatt-Schritte: `werkstatt/PLAN.md`.
 
 ## Vorbilder
 
 - Maße aus den Mercedes-Unterlagen, Proportionen aus Seitenansichten und eigenen Fotos.
 - Hilfreich, aber kein Muss: Fotos eines Sprinters aus Sebs Halle, möglichst aus Entfernung mit Zoom:
   Seite, Front, Heck, schräg vorne, Laderaum leer von hinten, Radkasten innen, Schiebetür offen.
-  Jean-Luc gibt sie Claude Code direkt im Chat. Vorbilder werden nur angesehen, nie eingecheckt.
+  Jean-Luc gibt sie der Werkstatt direkt im Chat. Vorbilder werden nur angesehen, nie eingecheckt.
 
 ## Regeln
 

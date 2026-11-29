@@ -25,6 +25,8 @@ Beispieldaten, gebaut als Fundament für den echten Auftritt. Überblick und And
 - `app/energieplaner/`, `components/energieplaner/` – Energieplaner mit 3D-Modell; Plan und Entscheidungen in
   `docs/04-energieplaner-3d.md`. `lib/energie/` – Rechenkern (`kern.ts`, `daten.ts`), Geometrie, Kabelwege, Ablauf.
   `lib/daten/energie-fahrzeuge.ts` – Maßtabelle mit Quelle und `geprueft` je Wert
+- `werkstatt/`, `public/modelle/` – 3D-Modelle aus Blender. Gehören der lokalen Werkstatt-Sitzung (`werkstatt/CLAUDE.md`).
+  Die Web-Sitzung liest dort nur und schreibt nur in `werkstatt/UEBERGABE.md`. Ablauf: `docs/05-sprinter-modell.md`
 - `components/live/` – Teile der Website, die den Camp-Zustand live anzeigen (`<T k="…" />` für Texte)
 
 ## Regeln
