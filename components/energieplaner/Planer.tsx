@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { VEHICLES } from "@/lib/energie/daten";
+import { defaultRoof, startZustand, type PlanerZustand, type StufeId } from "@/lib/energie/kern";
+import { mitPlatz, offen, planAusCode, platzVorschlag, rechneErgebnis, vorschau } from "@/lib/energie/planer";
+import { STEPS } from "@/lib/energie/planer-daten";
+import { Ergebnis } from "./Ergebnis";
+import { Rueckfall2D } from "./Rueckfall2D";
+import { SchrittAufbau } from "./schritte/Aufbau";
+import { SchrittBestand } from "./schritte/Bestand";
+import { SchrittFahrzeug } from "./schritte/Fahrzeug";
+import { SchrittGeraete } from "./schritte/Geraete";
+import { SchrittPlatzierung } from "./schritte/Platzierung";
+import { SchrittReise } from "./schritte/Reise";
+import type { Auswahl } from "./teile";
+
+const SCHRITTE = [SchrittFahrzeug, SchrittAufbau, SchrittPlatzierung, SchrittReise, SchrittBestand, SchrittGeraete];
+
+/** Startzustand, optional mit vorbelegtem Fahrzeug (Einstieg aus „Meine Garage“). */
+function anfang(fahrzeug?: string): PlanerZustand {
+  const st = startZustand(), v = VEHICLES.find((x) => x.id === fahrzeug);
+  return v ? { ...st, vehicle: v.id, roof: defaultRoof(v.fam) } : st;
+}
+
+export function Planer({ start }: { start?: { fahrzeug?: string } }) {
+  const [st, setSt] = useState<PlanerZustand>(() => anfang(start?.fahrzeug));
+  const [step, setStep] = useState(0);
+  const [maxStep, setMaxStep] = useState(0);
+  const [tier, setTier] = useState<StufeId>("m");
+  const [auswahl, setAuswahl] = useState<Auswahl>(null);
+  const oben = useRef<HTMLDivElement>(null);
+
+  // Geteilter Plan aus dem Link (#plan=…) – erst im Browser lesbar.
+  useEffect(() => {
+    const lies = () => {
+      if (!location.hash.startsWith("#plan=")) return;
+      const plan = planAusCode(location.hash.slice(6));
+      if (plan) { setSt(plan); setStep(6); setMaxStep(6); }
+    };
+    lies();
+    window.addEventListener("hashchange", lies);
+    return () => window.removeEventListener("hashchange", lies);
+  }, []);
+
+  const r = useMemo(() => vorschau(st), [st]);
+  const ergebnis = useMemo(() => {
+    if (step !== 6) return null;
+    try { return rechneErgebnis(st, tier); } catch { return null; }
+  }, [st, tier, step]);
+  const fehlt = offen(st, step);
+
+  const gehe = (n: number) => {
+    setSt((s) => {
+      let neu = s;
+      // Platzierung beim ersten Besuch vorschlagen (fließt in die Kabelwege ein)
+      if (n === 2 && !s.place) { const v = vorschau(s); if (v) neu = mitPlatz(s, platzVorschlag(v, s)); }
+      // Mit Hund: Dachlüfter vorschlagen, solange du ihn nicht selbst abgewählt hast
+      if (n === 5 && s.dog && !s.dogTouched) neu = { ...neu, devices: { ...neu.devices, luefter: 1 } };
+      return neu;
+    });
+    setStep(n); setMaxStep((m) => Math.max(m, n)); setAuswahl(null);
+    oben.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const neu = () => {
+    history.replaceState(null, "", location.pathname + location.search);
+    setSt(anfang()); setStep(0); setMaxStep(0); setAuswahl(null);
+  };
+
+  const Schritt = SCHRITTE[step];
+  const buehne = <Rueckfall2D st={ergebnis?.sv ?? st} r={ergebnis?.r ?? r} />;
+
+  return (
+    <section className="seite scroll-mt-28 py-8 lg:py-12" ref={oben}>
+      <nav aria-label="Schritte" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-3">
+        {STEPS.map((s, i) => (
+          <button key={s} type="button" disabled={i > maxStep} aria-current={i === step ? "step" : undefined} onClick={() => gehe(i)}
+            className={`flex min-h-11 flex-none items-center gap-2 border px-3 font-condensed text-[15px] font-semibold uppercase tracking-[0.06em] disabled:cursor-not-allowed disabled:opacity-40 ${i === step ? "border-line-strong bg-gelb text-dunkel" : "border-line text-ink hover:bg-surface-strong"}`}>
+            <span className="opacity-70">{i + 1}</span>{s}
+          </button>
+        ))}
+      </nav>
+
+      {step < 6 ? (
+        <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-8">
+          <div className="lg:order-2">
+            <div className="h-[300px] sm:h-[380px] lg:sticky lg:top-32 lg:h-[min(640px,calc(100vh-10rem))]">{buehne}</div>
+          </div>
+          <div className="buehne einblenden p-5 sm:p-8 lg:order-1" key={step}>
+            <Schritt st={st} aendere={setSt} r={r} tier={tier} />
+            <p role="status" className="mt-8 min-h-6 text-[15px] font-semibold">{fehlt.length ? "Noch offen: " + fehlt.join(", ") : ""}</p>
+            <div className="mt-2 flex flex-wrap justify-between gap-3">
+              {step > 0 ? <button type="button" className="btn btn-outline" onClick={() => gehe(step - 1)}>Zurück</button> : <span />}
+              <button type="button" className="btn btn-primary" disabled={fehlt.length > 0} onClick={() => gehe(step + 1)}>{step === 5 ? "Mein System berechnen" : "Weiter"}</button>
+            </div>
+          </div>
+        </div>
+      ) : ergebnis ? (
+        <div className="mt-3">
+          <div className="h-[340px] sm:h-[460px] lg:h-[min(680px,calc(100vh-11rem))]">{buehne}</div>
+          <div className="einblenden mt-10">
+            <Ergebnis st={st} aendere={setSt} tier={tier} setTier={setTier} gehe={gehe} neu={neu} d={ergebnis} auswahl={auswahl} onAuswahl={setAuswahl} />
+          </div>
+        </div>
+      ) : (
+        <div className="karte mt-3 p-6">
+          <p>Da fehlt noch eine Angabe. Geh die Schritte bitte noch einmal durch.</p>
+          <button type="button" className="btn btn-outline mt-4" onClick={() => gehe(0)}>Zum ersten Schritt</button>
+        </div>
+      )}
+    </section>
+  );
+}

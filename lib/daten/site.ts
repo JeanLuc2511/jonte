@@ -31,6 +31,7 @@ export const NAVIGATION = [
   { href: "/werkstatt", label: "Werkstatt" },
   { href: "/workshops", label: "Workshops" },
   { href: "/shop", label: "Fachshop" },
+  { href: "/energieplaner", label: "Energieplaner" },
   { href: "/community", label: "Community" },
   { href: "/faq", label: "FAQ" },
   { href: "/kontakt", label: "Kontakt" },
