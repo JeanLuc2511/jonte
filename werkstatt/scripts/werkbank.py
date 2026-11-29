@@ -71,7 +71,7 @@ FARBEN = {
     "lack":         ((0.86, 0.87, 0.88), 0.55, 0.0),
     "lack_dunkel":  ((0.30, 0.32, 0.34), 0.55, 0.0),
     "kunststoff":   ((0.075, 0.08, 0.085), 0.8, 0.0),
-    "glas":         ((0.10, 0.14, 0.18), 0.15, 0.0),
+    "glas":         ((0.045, 0.06, 0.075), 0.06, 0.0),
     "gummi":        ((0.035, 0.035, 0.04), 0.9, 0.0),
     "felge":        ((0.55, 0.57, 0.60), 0.45, 0.6),
     "licht_vorn":   ((0.80, 0.85, 0.90), 0.2, 0.0),
@@ -218,11 +218,14 @@ def anwenden(ob):
         bpy.ops.object.modifier_apply(modifier=mod.name)
 
 
-def boolesch(ob, schneider, art="DIFFERENCE", loeschen=True):
+def boolesch(ob, schneider, art="DIFFERENCE", loeschen=True, material=False):
+    """material=True: Schnittflächen bekommen das Material des Schneiders (z. B. innenblech)."""
     mod = ob.modifiers.new("Bool", "BOOLEAN")
     mod.operation = art
     mod.object = schneider
     mod.solver = "EXACT"
+    if material:
+        mod.material_mode = "TRANSFER"
     anwenden(ob)
     if loeschen:
         bpy.data.objects.remove(schneider, do_unlink=True)
@@ -300,29 +303,47 @@ def export_glb(objekte, pfad, glb_liste=None):
     return n
 
 
-def export_glb_teile(teile, pfad, glb_liste=None):
-    """teile: {name: Objekt}. Exportiert je Teil einen leeren Elternknoten `name` am Nullpunkt und die Form
-    als Kind `name_form` (Ursprung des Teils = Nullpunkt des Elternknotens). Lage der Objekte bleibt danach erhalten."""
-    alte = {}
+def export_glb_teile(teile, pfad, glb_liste=None, kinder=None):
+    """teile: {name: Objekt}, kinder: {teil: {kindname: Objekt mit Ursprung am Drehpunkt}}.
+    Je Teil ein leerer Knoten `name` ohne Transform, darunter die Form `name_form` und je beweglichem Kind ein
+    leerer Knoten `kindname` am Drehpunkt (relativ zum Teil) mit der Form `kindname_form`.
+    So bleibt die Quantisierung von gltf-transform auf den Formknoten, alle benannten Knoten sind frei beweglich."""
+    kinder = kinder or {}
+    alt = {}
     leere = []
+    def leer_(name, eltern=None, ort=(0, 0, 0)):
+        e = bpy.data.objects.new(name + "__tmp", None)
+        bpy.context.scene.collection.objects.link(e)
+        e.name = name
+        e.parent = eltern
+        e.location = ort
+        leere.append(e)
+        return e
+    formen = []
     for name, ob in teile.items():
-        alte[name] = (ob.name, ob.location.copy(), ob.parent)
-        leer = bpy.data.objects.new(name + "__tmp", None)
-        bpy.context.scene.collection.objects.link(leer)
+        alt[ob] = (name, ob.location.copy())
         ob.name = name + "_form"
-        leer.name = name
+        e = leer_(name)
+        for kname, kob in kinder.get(name, {}).items():
+            rel = kob.location - ob.location
+            alt[kob] = (kname, kob.location.copy())
+            kob.name = kname + "_form"
+            ke = leer_(kname, e, rel)
+            kob.parent = ke
+            kob.location = (0, 0, 0)
+            formen.append(kob)
+        ob.parent = e
         ob.location = (0, 0, 0)
-        ob.parent = leer
-        leere.append(leer)
+        formen.append(ob)
     bpy.context.view_layer.update()
-    n = export_glb(leere + list(teile.values()), pfad, glb_liste)
-    for name, ob in teile.items():
+    n = export_glb(leere + formen, pfad, glb_liste)
+    for ob in formen:
         ob.parent = None
-    for leer in leere:
-        bpy.data.objects.remove(leer, do_unlink=True)
-    for name, ob in teile.items():
+    for e in leere:
+        bpy.data.objects.remove(e, do_unlink=True)
+    for ob, (name, ort) in alt.items():
         ob.name = name
-        ob.location = alte[name][1]
+        ob.location = ort
     return n
 
 
@@ -338,6 +359,7 @@ def vorschau_einrichten(breite=800, hoehe=500, hintergrund=(0.46, 0.46, 0.46)):
     sc.render.image_settings.color_mode = "RGB"
     sc.render.image_settings.compression = 100
     sc.view_settings.view_transform = "Standard"
+    sc.view_settings.look = "None"
     sh = sc.display.shading
     sh.light = "STUDIO"
     sh.studio_light = "paint.sl"   # hellstes neutrales Studiolicht (Modellbau-Look)
@@ -357,6 +379,48 @@ def vorschau_einrichten(breite=800, hoehe=500, hintergrund=(0.46, 0.46, 0.46)):
     if not sc.world:
         sc.world = bpy.data.worlds.new("Welt")
     sc.world.color = hintergrund
+
+
+def vorschau_eevee(breite=1200, hoehe=700, hintergrund=(0.80, 0.81, 0.83)):
+    """Realistischere Vorschau: Eevee mit Sonne, Himmelslicht, weichen Schatten und Raytracing (nur Prüfbilder)."""
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_EEVEE"
+    sc.render.resolution_x, sc.render.resolution_y = breite, hoehe
+    sc.render.resolution_percentage = 100
+    sc.render.film_transparent = False
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGB"
+    sc.render.image_settings.compression = 90
+    sc.view_settings.view_transform = "AgX"
+    sc.view_settings.look = "AgX - Medium High Contrast"
+    ee = sc.eevee
+    ee.taa_render_samples = 48
+    try:
+        ee.use_raytracing = True
+        ee.ray_tracing_options.resolution_scale = "2"
+        ee.use_shadows = True
+        ee.fast_gi_method = "GLOBAL_ILLUMINATION"
+    except Exception as e:
+        print("Eevee-Option fehlt:", e)
+    if not sc.world:
+        sc.world = bpy.data.worlds.new("Welt")
+    sc.world.use_nodes = True
+    bg = sc.world.node_tree.nodes.get("Background")
+    bg.inputs["Color"].default_value = (*hintergrund, 1)
+    bg.inputs["Strength"].default_value = 0.9
+    sonne = bpy.data.objects.get("Sonne")
+    if not sonne:
+        sonne = bpy.data.objects.new("Sonne", bpy.data.lights.new("Sonne", "SUN"))
+        sc.collection.objects.link(sonne)
+    sonne.data.energy = 3.2
+    sonne.data.angle = math.radians(8)
+    sonne.rotation_euler = (math.radians(38), math.radians(8), math.radians(-35))
+    boden = bpy.data.materials.get("_boden_vorschau")
+    if boden:
+        boden.use_nodes = True
+        b = boden.node_tree.nodes.get("Principled BSDF")
+        b.inputs["Base Color"].default_value = (0.62, 0.63, 0.64, 1)
+        b.inputs["Roughness"].default_value = 0.9
 
 
 def kamera(ziel, richtung, abstand, ortho=None, linse=50, name="Kamera"):

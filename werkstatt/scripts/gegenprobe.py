@@ -25,12 +25,14 @@ e = aufbau["kombinationen"][kombi]
 def setze(name, x, y, z, sx=1.0):
     # Website-Koordinaten (Y oben, Z Beifahrer) → Blender (Z oben, -Y Beifahrer)
     src = quelle[name]
-    neu = src.copy()
-    bpy.context.scene.collection.objects.link(neu)
-    for k in src.children:
-        kk = k.copy(); kk.parent = neu
-        bpy.context.scene.collection.objects.link(kk)
-        kk.hide_render = False
+    def kopie(o, eltern):
+        k = o.copy(); k.parent = eltern
+        bpy.context.scene.collection.objects.link(k)
+        k.hide_render = False
+        for c in o.children:
+            kopie(c, k)
+        return k
+    neu = kopie(src, None)
     neu.location = (x, -z, y)
     neu.scale = (sx, 1, 1)
 

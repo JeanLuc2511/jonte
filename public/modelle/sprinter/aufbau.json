@@ -7,31 +7,31 @@
    "laenge": 1.0
   },
   "front": {
-   "dreiecke": 4694,
+   "dreiecke": 5722,
    "laenge": null
   },
   "feld_normal": {
-   "dreiecke": 218,
+   "dreiecke": 254,
    "laenge": 1.0
   },
   "achse_normal": {
-   "dreiecke": 1686,
+   "dreiecke": 1810,
    "laenge": 1.042
   },
   "heck_normal": {
-   "dreiecke": 1052,
+   "dreiecke": 1204,
    "laenge": null
   },
   "feld_hoch": {
-   "dreiecke": 218,
+   "dreiecke": 254,
    "laenge": 1.0
   },
   "achse_hoch": {
-   "dreiecke": 1686,
+   "dreiecke": 1810,
    "laenge": 1.042
   },
   "heck_hoch": {
-   "dreiecke": 1044,
+   "dreiecke": 1188,
    "laenge": null
   },
   "uebergang_hoch": {
@@ -39,15 +39,15 @@
    "laenge": null
   },
   "feld_superhoch": {
-   "dreiecke": 218,
+   "dreiecke": 254,
    "laenge": 1.0
   },
   "achse_superhoch": {
-   "dreiecke": 1686,
+   "dreiecke": 1810,
    "laenge": 1.042
   },
   "heck_superhoch": {
-   "dreiecke": 1044,
+   "dreiecke": 1196,
    "laenge": null
   },
   "uebergang_superhoch": {
@@ -55,36 +55,200 @@
    "laenge": null
   },
   "tueroeffnung_normal": {
-   "dreiecke": 254,
+   "dreiecke": 266,
    "laenge": 1.34
   },
   "schiebetuer_normal": {
-   "dreiecke": 296,
+   "dreiecke": 528,
    "laenge": 1.31
   },
   "tueroeffnung_hoch": {
-   "dreiecke": 254,
+   "dreiecke": 266,
    "laenge": 1.34
   },
   "schiebetuer_hoch": {
-   "dreiecke": 288,
+   "dreiecke": 520,
    "laenge": 1.31
   },
   "tueroeffnung_superhoch": {
-   "dreiecke": 254,
+   "dreiecke": 266,
    "laenge": 1.34
   },
   "schiebetuer_superhoch": {
-   "dreiecke": 288,
+   "dreiecke": 520,
    "laenge": 1.31
   },
   "rad": {
-   "dreiecke": 960,
+   "dreiecke": 1280,
    "laenge": null
   },
   "rad_zwilling": {
-   "dreiecke": 1408,
+   "dreiecke": 1664,
    "laenge": null
+  }
+ },
+ "kinder": {
+  "front": {
+   "tuer_fahrer": {
+    "dreiecke": 626
+   },
+   "tuer_beifahrer": {
+    "dreiecke": 626
+   }
+  },
+  "heck_normal": {
+   "tuer_hinten_fahrer_normal": {
+    "dreiecke": 244
+   },
+   "tuer_hinten_beifahrer_normal": {
+    "dreiecke": 834
+   }
+  },
+  "heck_hoch": {
+   "tuer_hinten_fahrer_hoch": {
+    "dreiecke": 244
+   },
+   "tuer_hinten_beifahrer_hoch": {
+    "dreiecke": 834
+   }
+  },
+  "heck_superhoch": {
+   "tuer_hinten_fahrer_superhoch": {
+    "dreiecke": 244
+   },
+   "tuer_hinten_beifahrer_superhoch": {
+    "dreiecke": 834
+   }
+  }
+ },
+ "bewegung": {
+  "front": {
+   "tuer_fahrer": {
+    "art": "drehen",
+    "achse": [
+     0,
+     1,
+     0
+    ],
+    "offen": 70
+   },
+   "tuer_beifahrer": {
+    "art": "drehen",
+    "achse": [
+     0,
+     1,
+     0
+    ],
+    "offen": -70
+   }
+  },
+  "heck_normal": {
+   "tuer_hinten_fahrer_normal": {
+    "art": "drehen",
+    "achse": [
+     0,
+     1,
+     0
+    ],
+    "offen": 180,
+    "halb": 90
+   },
+   "tuer_hinten_beifahrer_normal": {
+    "art": "drehen",
+    "achse": [
+     0,
+     1,
+     0
+    ],
+    "offen": -180,
+    "halb": -90
+   }
+  },
+  "schiebetuer_normal": {
+   "selbst": {
+    "art": "schieben",
+    "hinweis": "erst nach außen (z), dann nach hinten (x); x = Türbreite der Kombination + 0,02",
+    "schritte": [
+     {
+      "z": 0.06
+     },
+     {
+      "x": "tuerB+0.02"
+     }
+    ]
+   }
+  },
+  "heck_hoch": {
+   "tuer_hinten_fahrer_hoch": {
+    "art": "drehen",
+    "achse": [
+     0,
+     1,
+     0
+    ],
+    "offen": 180,
+    "halb": 90
+   },
+   "tuer_hinten_beifahrer_hoch": {
+    "art": "drehen",
+    "achse": [
+     0,
+     1,
+     0
+    ],
+    "offen": -180,
+    "halb": -90
+   }
+  },
+  "schiebetuer_hoch": {
+   "selbst": {
+    "art": "schieben",
+    "hinweis": "erst nach außen (z), dann nach hinten (x); x = Türbreite der Kombination + 0,02",
+    "schritte": [
+     {
+      "z": 0.06
+     },
+     {
+      "x": "tuerB+0.02"
+     }
+    ]
+   }
+  },
+  "heck_superhoch": {
+   "tuer_hinten_fahrer_superhoch": {
+    "art": "drehen",
+    "achse": [
+     0,
+     1,
+     0
+    ],
+    "offen": 180,
+    "halb": 90
+   },
+   "tuer_hinten_beifahrer_superhoch": {
+    "art": "drehen",
+    "achse": [
+     0,
+     1,
+     0
+    ],
+    "offen": -180,
+    "halb": -90
+   }
+  },
+  "schiebetuer_superhoch": {
+   "selbst": {
+    "art": "schieben",
+    "hinweis": "erst nach außen (z), dann nach hinten (x); x = Türbreite der Kombination + 0,02",
+    "schritte": [
+     {
+      "z": 0.06
+     },
+     {
+      "x": "tuerB+0.02"
+     }
+    ]
+   }
   }
  },
  "kombinationen": {
@@ -190,7 +354,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.405
    },
-   "dreiecke": 12270
+   "dreiecke": 17500
   },
   "kompakt-hoch-front-einzel": {
    "teile": [
@@ -300,7 +464,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.695
    },
-   "dreiecke": 12369
+   "dreiecke": 17591
   },
   "standard-normal-front-einzel": {
    "teile": [
@@ -404,7 +568,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.405
    },
-   "dreiecke": 12270
+   "dreiecke": 17500
   },
   "standard-hoch-front-einzel": {
    "teile": [
@@ -514,7 +678,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.695
    },
-   "dreiecke": 12369
+   "dreiecke": 17591
   },
   "kompakt-normal-heck-einzel": {
    "teile": [
@@ -618,7 +782,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.393
    },
-   "dreiecke": 12270
+   "dreiecke": 17500
   },
   "standard-normal-heck-einzel": {
    "teile": [
@@ -722,7 +886,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.393
    },
-   "dreiecke": 12270
+   "dreiecke": 17500
   },
   "standard-hoch-heck-einzel": {
    "teile": [
@@ -832,7 +996,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 12369
+   "dreiecke": 17591
   },
   "lang-hoch-heck-einzel": {
    "teile": [
@@ -942,7 +1106,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 12369
+   "dreiecke": 17591
   },
   "lang-superhoch-heck-einzel": {
    "teile": [
@@ -1052,7 +1216,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.917
    },
-   "dreiecke": 12369
+   "dreiecke": 17599
   },
   "extralang-hoch-heck-einzel": {
    "teile": [
@@ -1168,7 +1332,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 12587
+   "dreiecke": 17845
   },
   "extralang-superhoch-heck-einzel": {
    "teile": [
@@ -1284,7 +1448,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.917
    },
-   "dreiecke": 12587
+   "dreiecke": 17853
   },
   "standard-normal-heck-zwilling": {
    "teile": [
@@ -1388,7 +1552,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.393
    },
-   "dreiecke": 13166
+   "dreiecke": 18268
   },
   "standard-hoch-heck-zwilling": {
    "teile": [
@@ -1498,7 +1662,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 13265
+   "dreiecke": 18359
   },
   "lang-hoch-heck-zwilling": {
    "teile": [
@@ -1608,7 +1772,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 13265
+   "dreiecke": 18359
   },
   "lang-superhoch-heck-zwilling": {
    "teile": [
@@ -1718,7 +1882,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.917
    },
-   "dreiecke": 13265
+   "dreiecke": 18367
   },
   "extralang-hoch-heck-zwilling": {
    "teile": [
@@ -1834,7 +1998,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.683
    },
-   "dreiecke": 13483
+   "dreiecke": 18613
   },
   "extralang-superhoch-heck-zwilling": {
    "teile": [
@@ -1950,7 +2114,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.917
    },
-   "dreiecke": 13483
+   "dreiecke": 18621
   },
   "standard-normal-allrad-einzel": {
    "teile": [
@@ -2054,7 +2218,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.528
    },
-   "dreiecke": 12270
+   "dreiecke": 17500
   },
   "standard-hoch-allrad-einzel": {
    "teile": [
@@ -2164,7 +2328,7 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.818
    },
-   "dreiecke": 12369
+   "dreiecke": 17591
   },
   "lang-hoch-allrad-einzel": {
    "teile": [
@@ -2274,11 +2438,11 @@
     "breiteAussen": 2.02,
     "hoeheAussen": 2.818
    },
-   "dreiecke": 12369
+   "dreiecke": 17591
   }
  },
  "dreieckeMax": {
-  "kombination": "extralang-hoch-heck-zwilling",
-  "dreiecke": 13483
+  "kombination": "extralang-superhoch-heck-zwilling",
+  "dreiecke": 18621
  }
 }

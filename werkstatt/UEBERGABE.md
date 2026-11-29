@@ -5,6 +5,33 @@ Nächstes tun soll, offene Fragen.
 
 ---
 
+## 29.11.2026 – Werkstatt, W1 Nachtrag 3: realistischer Sprinter, bewegliche Türen
+
+Jean-Luc wollte den Sprinter so realistisch wie möglich. Abgeglichen mit freien Fotos des W907 (Wikimedia Commons,
+nur angesehen, nicht im Repo).
+
+**Neu am Modell**
+- Front: dunkle Frontmaske (Stoßfänger + Grillrahmen bis unter die Scheinwerfer), Grill oben breiter mit drei
+  Lamellen und Stern, unterer Lufteinlass, Nebelscheinwerfer, Scheinwerfer mit dunkler Einfassung, Chrom und Linsen,
+  Haubenschlitze, Windlauf, Wischer, Windschutzscheibe mit schwarzem Rand.
+- Seite: dunkle Schutzleiste (Flankenschutz) über die ganze Länge, Laufschiene der Schiebetür (Beifahrerseite hinter
+  der Tür), Prägefeld in der Schiebetür, schwarzes Spiegeldreieck, Fenster nach W907.
+- Heck: Rahmen mit echter Hecktüröffnung (1,555 m breit, Höhe je Dach aus `sprinter.json`), außenliegende Scharniere,
+  Prägefelder, Griff und Stern, Kennzeichenmulde, Rückleuchten mit weißem Segment, Reflektoren im Stoßfänger.
+- Räder: Stahlfelge mit Lochkranz und Kunststoff-Radkappe.
+- Schwerste Kombination jetzt 18.621 Dreiecke (Grenze 25.000), GLB 293 KB.
+- Vorschauen zusätzlich mit Eevee: `sprinter_eevee_vorn.png`, `sprinter_eevee_hinten.png`; Türen offen:
+  `sprinter_tueren_offen.png`.
+
+**Vertrag – Ergänzung (bitte Web bestätigen): bewegliche Kindknoten**
+- `front` hat die Kinder `tuer_fahrer` und `tuer_beifahrer`; `heck_<dach>` hat `tuer_hinten_fahrer_<dach>` und
+  `tuer_hinten_beifahrer_<dach>`. Jedes Kind ist ein **leerer Knoten am Drehpunkt** (Scharnierlinie, Translation relativ
+  zum Teil), die Form hängt darunter als `<kind>_form`. Zum Öffnen nur `rotation.y` des Kindknotens setzen.
+- `aufbau.json` hat dafür den Block **`bewegung`** (Website-Koordinaten, Grad um +Y):
+  Fahrertür +70, Beifahrertür −70; Hecktüren ±180 ganz offen, ±90 halb (Feld `halb`).
+  Schiebetür (`schiebetuer_<dach>`, ganzes Teil): erst 0,06 m nach außen (+Z), dann um `tuerB + 0,02` nach hinten (+X).
+- Bei offener Fahrertür sieht man in eine 55 cm tiefe Tasche mit Sitz; bei offenen Hecktüren den Laderaum.
+
 ## 29.11.2026 – Werkstatt, W1 Nachtrag 2: Stern im Grill
 
 - Jean-Luc hat entschieden: **Der Sprinter bekommt den Stern** (selbst modelliert: dunkle Plakette, Ring, drei Zacken,

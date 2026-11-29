@@ -97,7 +97,7 @@ def profil_halb(z_oben, r=0.14, sicke=True, naht=None, schulter=Z_SCHULTER, unte
     s0, s1 = Z_SICKE
     tief = 0.012 if sicke else 0.0
     sch = min(schulter, z_oben - r - 0.05)
-    tief = 0.02 if sicke else 0.0
+    tief = 0.0   # Sicke ersetzt durch die dunkle Schutzleiste (LEISTE), Punkte bleiben für gleiche Ringlänge
     pts = [(0.035, unten), (0.0, unten + 0.05),
            (0.0, s0 - 0.02), (tief, s0), (tief, s1), (0.0, s1 + 0.02),
            (0.0, sch), (0.016, sch + 0.02)]
@@ -144,6 +144,8 @@ def ring_zu(x, z_oben, z_unten, breite_halb=HALB, r=0.14, **kw):
 # ================================================================ Teile
 
 TEILE = {}        # name → Objekt (Ursprung gesetzt)
+KINDER = {}       # teil → {kindname: Objekt mit Ursprung am Drehpunkt (Weltlage beim Bau)}
+LEISTE = (-0.035, 0.150)   # Flankenschutz (dunkle Leiste) über Laderaumboden, ca. 0,59–0,78 m über Fahrbahn
 TEIL_LAENGE = {}  # name → Nennlänge in X
 
 
@@ -154,6 +156,14 @@ def teil_fertig(name, objekte, x0, laenge=None):
     TEILE[name] = ob
     if laenge is not None:
         TEIL_LAENGE[name] = laenge
+    return ob
+
+
+def kind_fertig(teil, name, objekte, drehpunkt):
+    """Bewegliches Teil (Tür) eines Karosserieteils, Ursprung am Drehpunkt."""
+    ob = wb.vereinen(name, objekte)
+    wb.ursprung(ob, drehpunkt)
+    KINDER.setdefault(teil, {})[name] = ob
     return ob
 
 
@@ -205,10 +215,34 @@ def m_dach_innen(z_oben):
     return z_oben - 0.05
 
 
+def einzug_bei(zq, z_oben, naht=None):
+    h = profil_halb(z_oben, r=0.16 if naht else 0.14, naht=naht)
+    for (e0, z0), (e1, z1) in zip(h, h[1:]):
+        if z0 <= zq <= z1 and z1 > z0:
+            return e0 + (e1 - e0) * (zq - z0) / (z1 - z0)
+    return 0.0
+
+
+Z_SCHIENE = (0.835, 0.862)   # Schiebetür-Laufschiene hinter der Tür (Beifahrerseite), ca. 1,47 m über Fahrbahn
+
+
+def leisten(x0, x1, z_oben, naht=None, fahrer=True, beifahrer=True, schiene=False):
+    """Dunkle Schutzleiste (Flankenschutz) und – auf der Beifahrerseite – die Laufschiene der Schiebetür."""
+    out = []
+    for an, ya, s_ in ((fahrer, Y_F, 1), (beifahrer, Y_B, -1)):
+        if an:
+            lo, hi = sorted((ya - s_ * 0.002, ya + s_ * 0.012))
+            out.append(wb.kasten("leiste", x0, x1, lo, hi, LEISTE[0], LEISTE[1], "kunststoff", fase=0.0))
+    if schiene:
+        e = einzug_bei(sum(Z_SCHIENE) / 2, z_oben, naht)
+        out.append(wb.kasten("schiene", x0, x1, Y_B + e - 0.014, Y_B + e + 0.002, Z_SCHIENE[0], Z_SCHIENE[1], "kunststoff", fase=0.0))
+    return out
+
+
 def feld(dach):
     z = dach_oben(dach)
     naht = Z_NAHT if dach != "normal" else None
-    teile = [schale("schale", 0.0, 1.0, z, naht)] + innenausbau(0.0, 1.0, z)
+    teile = [schale("schale", 0.0, 1.0, z, naht)] + innenausbau(0.0, 1.0, z) + leisten(0.0, 1.0, z, naht, schiene=True)
     ob = teil_fertig(f"feld_{dach}", teile, 0.0, 1.0)
     return ob
 
@@ -272,10 +306,10 @@ def achse(dach):
     xm = A / 2
     zm = radlauf_mitte_z()
     r_aus = RAD_R + RADLAUF_LUFT
-    teile_ = [schale("schale", 0.0, A, z, naht)] + innenausbau(0.0, A, z, spriegel=False)
+    teile_ = [schale("schale", 0.0, A, z, naht)] + innenausbau(0.0, A, z, spriegel=False) + leisten(0.0, A, z, naht, schiene=True)
     sh = teile_[0]
-    # Radläufe aus der Außenhaut und dem Schweller schneiden
-    for o in [sh] + [t for t in teile_ if t.name.startswith("schweller") or t.name.startswith("unterboden") or t.name.startswith("boden")]:
+    # Radläufe aus der Außenhaut, dem Schweller und der Leiste schneiden
+    for o in [sh] + [t for t in teile_ if t.name.startswith(("schweller", "unterboden", "boden", "leiste"))]:
         for y0, y1 in ((Y_B - 0.1, Y_B + 0.40), (Y_F - 0.40, Y_F + 0.1)):
             c = wb.zylinder("cut", (xm, (y0 + y1) / 2, zm), r_aus, y1 - y0, None, segmente=28)
             wb.boolesch(o, c)
@@ -301,7 +335,7 @@ def tueroeffnung(dach, laenge_oeffnung, h_oeffnung):
     z = dach_oben(dach)
     naht = Z_NAHT if dach != "normal" else None
     Lt = laenge_oeffnung + 2 * TUER_RAHMEN
-    teile_ = [schale("schale", 0.0, Lt, z, naht)] + innenausbau(0.0, Lt, z, spriegel=False)
+    teile_ = [schale("schale", 0.0, Lt, z, naht)] + innenausbau(0.0, Lt, z, spriegel=False) + leisten(0.0, Lt, z, naht, beifahrer=False)
     for o in list(teile_):
         if o.name.startswith(("schale", "innen", "schweller")):
             c = wb.kasten("cut", TUER_RAHMEN, Lt - TUER_RAHMEN, Y_B - 0.2, Y_B + WAND + 0.03, -0.005, h_oeffnung, None, fase=0.0)
@@ -339,55 +373,112 @@ def schiebetuer(dach, laenge_oeffnung, h_oeffnung):
     wb.fase(blatt, 0.008, 40)
     wb.glatt(blatt, 30)
     teile_ = [blatt]
-    # Griff (waagrecht, schwarz) vorne an der Tür
-    y_g = Y_B + e_bei(0.33) - 0.012
-    teile_.append(wb.kasten("griff", 0.10, 0.30, y_g - 0.02, y_g, 0.30, 0.345, "kunststoff", fase=0.008))
+    # Griff (waagrecht, schwarz) vorne an der Tür, auf Höhe des Fahrertürgriffs
+    y_g = Y_B + e_bei(0.44) - 0.004
+    teile_.append(wb.kasten("griff", 0.08, 0.27, y_g - 0.022, y_g, 0.42, 0.46, "kunststoff", fase=0.01, segmente=2))
+    # Schutzleiste auf der Tür
+    teile_.append(wb.kasten("leiste", 0.004, L_t - 0.004, Y_B - 0.016, Y_B - 0.002, LEISTE[0], LEISTE[1], "kunststoff", fase=0.006))
+    # Prägefeld oben (flaches, abgerundetes Feld, 4 mm erhaben) – typisch für das W907-Blech
+    zf0, zf1 = 0.50, min(z_top - 0.12, 1.55)
+    feld_ = []
+    for x, zz in rundrechteck(L_t / 2, (zf0 + zf1) / 2, L_t - 0.22, zf1 - zf0, 0.07):
+        feld_.append((x, zz))
+    pr = []
+    for x, zz in feld_:
+        pr.append((x, Y_B + e_bei(zz) - 0.007, zz))
+    for x, zz in feld_:
+        pr.append((x, Y_B + e_bei(zz) + 0.01, zz))
+    k = len(feld_)
+    faces = [list(range(k))[::-1], list(range(k, 2 * k))] + [[i, (i + 1) % k, k + (i + 1) % k, k + i] for i in range(k)]
+    pf = wb.objekt("praegung", pr, faces, "lack")
+    wb.normalen_nach_aussen(pf)
+    wb.fase(pf, 0.004, 40)
+    teile_.append(pf)
     return teil_fertig(f"schiebetuer_{dach}", teile_, 0.0, L_t)
 
 
+def hecktuer_hoehe(dach):
+    return m(DAECHER[dach].get("hecktuerHoehe", {"m": m(DAECHER[dach]["laderaumHoehe"]) - 0.17}))
+
+
 def heck(dach):
-    """Hecktüren mit Fuge, hohe senkrechte Rückleuchten, Stoßfänger mit Trittstufe. Beginnt bei x = 0 (= Laderaumlänge)."""
+    """Heck nach W907: Rahmen mit Säulen (hohe Rückleuchten, außenliegende Scharniere), zwei Hecktüren als
+    bewegliche Kinder (Prägefelder, Griff, Stern), dunkler Stoßfänger mit Trittstufe. Beginnt bei x = 0 (= Laderaumlänge)."""
     z = dach_oben(dach)
     naht = Z_NAHT if dach != "normal" else None
     r = 0.16 if naht else 0.14
     h = profil_halb(z, r=r, naht=naht, sicke=False)
-    ring = ([(Y_B + e, zz) for e, zz in h] + [(Y_M, z + 0.012)] + [(Y_F - e, zz) for e, zz in reversed(h)])
-    ring = [(y, zz) for y, zz in ring]
-    # geschlossenes Profil (unten zu) entlang X extrudieren
-    poly = ring
-    verts0 = [(0.0, y, zz) for y, zz in poly]
-    verts1 = [(HECK, y, zz) for y, zz in poly]
-    tuer = wb.loft("tueren", [verts0, verts1], "lack", deckel=(True, True))
-    wb.fase(tuer, 0.012, 40)
-    wb.glatt(tuer, 30)
-    teile_ = [tuer]
-    z_tuer_oben = z - 0.17
-    # Türfuge in der Mitte + Fugen an den Säulen (dunkle Linien)
-    teile_.append(wb.kasten("fuge_m", HECK - 0.002, HECK + 0.004, Y_M - 0.004, Y_M + 0.004, -0.10, z_tuer_oben, "kunststoff", fase=0.0))
-    for y in (Y_B + 0.20, Y_F - 0.20):
-        teile_.append(wb.kasten("fuge_s", HECK - 0.002, HECK + 0.004, y - 0.003, y + 0.003, -0.10, z_tuer_oben, "kunststoff", fase=0.0))
-    teile_.append(wb.kasten("fuge_o", HECK - 0.002, HECK + 0.004, Y_B + 0.20, Y_F - 0.20, z_tuer_oben - 0.003, z_tuer_oben + 0.003, "kunststoff", fase=0.0))
-    # Griff (waagrecht) und Scharniere
-    teile_.append(wb.kasten("griff", HECK, HECK + 0.03, Y_M - 0.22, Y_M - 0.04, 0.42, 0.47, "kunststoff", fase=0.008))
-    for y in (Y_B + 0.21, Y_F - 0.21):
-        for zz in (0.15, z_tuer_oben - 0.35):
-            teile_.append(wb.kasten("scharnier", HECK, HECK + 0.025, y - 0.05, y + 0.05, zz, zz + 0.07, "kunststoff", fase=0.006))
-    # Rückleuchten: hoch und senkrecht in den Säulen, leicht um die Ecke gezogen
-    z_l0, z_l1 = 0.05 + (0.70 - BODEN_REF), 0.05 + (1.62 - BODEN_REF)
+    ring = [(Y_B + e, zz) for e, zz in h] + [(Y_M, z + 0.012)] + [(Y_F - e, zz) for e, zz in reversed(h)]
+    rahmen = wb.loft("rahmen", [[(0.0, y, zz) for y, zz in ring], [(HECK, y, zz) for y, zz in ring]], "lack", deckel=(True, True))
+    B_t = m(ALLG["hecktuerBreite"])
+    H_t = hecktuer_hoehe(dach)
+    yt0, yt1 = Y_M - B_t / 2, Y_M + B_t / 2
+    wb.boolesch(rahmen, wb.kasten("cut", -0.05, HECK + 0.05, yt0, yt1, -0.02, H_t, "innenblech", fase=0.0), material=True)
+    wb.fase(rahmen, 0.010, 40)
+    wb.glatt(rahmen, 30)
+    teile_ = [rahmen]
+    # Scharniere außen an den Säulen (silbern), je zwei
+    for y_s, s_ in ((yt1, 1), (yt0, -1)):
+        for zz in (0.12, H_t - 0.40):
+            lo, hi = sorted((y_s - s_ * 0.03, y_s + s_ * 0.045))
+            teile_.append(wb.kasten("scharnier", HECK - 0.005, HECK + 0.03, lo, hi, zz, zz + 0.075, "felge", fase=0.008))
+    # Rückleuchten hoch in den Säulen, leicht um die Ecke gezogen; weißes Segment für Rückfahr-/Blinklicht
+    zl0, zl1 = 0.62 - BODEN_REF, 1.32 - BODEN_REF
     for seite in (-1, 1):
         y_a = Y_B if seite < 0 else Y_F
-        y_i = y_a - seite * 0.165
+        y_i = y_a - seite * 0.170
         lo, hi = sorted((y_a + seite * 0.006, y_i))
-        teile_.append(wb.kasten("leuchte", HECK - 0.10, HECK + 0.022, lo, hi, z_l0, z_l1, "licht_hinten", fase=0.02, segmente=2))
-        # Blinker/Rückfahrlicht-Segment (heller Streifen in der Mitte der Leuchte)
-        teile_.append(wb.kasten("leuchte_w", HECK + 0.018, HECK + 0.026, lo + 0.02, hi - 0.02, z_l0 + 0.30, z_l0 + 0.40, "licht_vorn", fase=0.004))
-    # Dritte Bremsleuchte oben
-    teile_.append(wb.kasten("bremsleuchte", HECK - 0.01, HECK + 0.015, Y_M - 0.20, Y_M + 0.20, z - 0.11, z - 0.08, "licht_hinten", fase=0.006))
-    # Stoßfänger schwarz mit Trittstufe, über die ganze Breite und um die Ecken
-    zb0, zb1 = 0.40 - BODEN_REF, 0.64 - BODEN_REF
-    teile_.append(wb.kasten("stossfaenger", -0.20, HECK + HECK_UEBER, Y_B - 0.012, Y_F + 0.012, zb0, zb1, "kunststoff", fase=0.035, segmente=2))
-    teile_.append(wb.kasten("tritt", HECK, HECK + HECK_UEBER + 0.12, Y_M - 0.45, Y_M + 0.45, zb1 - 0.05, zb1 - 0.01, "kunststoff", fase=0.01))
-    return teil_fertig(f"heck_{dach}", teile_, 0.0)
+        teile_.append(wb.kasten("leuchte", HECK - 0.12, HECK + 0.024, lo, hi, zl0, zl1, "licht_hinten", fase=0.025, segmente=2))
+        lo2, hi2 = sorted((y_i + seite * 0.02, y_i + seite * 0.09))
+        teile_.append(wb.kasten("leuchte_w", HECK + 0.02, HECK + 0.028, lo2, hi2, zl0 + 0.10, zl0 + 0.24, "licht_vorn", fase=0.005))
+        teile_.append(wb.kasten("leuchte_trenn", HECK + 0.02, HECK + 0.029, lo + 0.01, hi - 0.01, zl0 + 0.32, zl0 + 0.335, "kunststoff", fase=0.0))
+    # Dritte Bremsleuchte oben in der Mitte
+    teile_.append(wb.kasten("bremsleuchte", HECK - 0.01, HECK + 0.03, Y_M - 0.16, Y_M + 0.16, z - 0.075, z - 0.035, "licht_hinten", fase=0.01))
+    # Stoßfänger: dunkel, über die ganze Breite und um die Ecken, mittig Trittstufe
+    zb0, zb1 = 0.40 - BODEN_REF, 0.62 - BODEN_REF
+    sf = wb.kasten("stossfaenger", -0.25, HECK + HECK_UEBER, Y_B - 0.014, Y_F + 0.014, zb0, zb1, "kunststoff", fase=0.04, segmente=2)
+    teile_.append(sf)
+    teile_.append(wb.kasten("tritt", HECK, HECK + HECK_UEBER + 0.11, Y_M - 0.55, Y_M + 0.55, zb1 - 0.06, zb1 - 0.015, "kunststoff", fase=0.012, segmente=2))
+    for seite in (-1, 1):
+        y_a = Y_B if seite < 0 else Y_F
+        lo, hi = sorted((y_a - seite * 0.06, y_a - seite * 0.16))
+        teile_.append(wb.kasten("reflektor", HECK + HECK_UEBER - 0.004, HECK + HECK_UEBER + 0.004, lo, hi, zb0 + 0.05, zb0 + 0.08, "licht_hinten", fase=0.004))
+    ob = teil_fertig(f"heck_{dach}", teile_, 0.0)
+
+    # ---- Hecktüren (Fahrerseite = +y in Blender), Drehpunkt an der Außenkante, Rückseite
+    fuge = 0.004
+    for seite, name in ((1, f"tuer_hinten_fahrer_{dach}"), (-1, f"tuer_hinten_beifahrer_{dach}")):
+        y_aussen = (yt1 if seite > 0 else yt0) - seite * fuge
+        y_innen = Y_M + seite * fuge
+        lo, hi = sorted((y_aussen, y_innen))
+        t = [wb.kasten("blatt", 0.0, HECK, lo, hi, -0.015, H_t - fuge, "lack", fase=0.008)]
+        # Prägefeld oben (erhaben, abgerundet)
+        zf0, zf1 = 0.62, H_t - 0.13
+        b_f = (hi - lo) - 0.16
+        feld_ = rundrechteck((lo + hi) / 2 + seite * 0.01, (zf0 + zf1) / 2, b_f, zf1 - zf0, 0.08)
+        pr = wb.prisma("praegung", [(y, zz) for y, zz in feld_], HECK - 0.01, HECK + 0.006, "lack", achse="X")
+        wb.fase(pr, 0.004, 40)
+        t.append(pr)
+        # Feld unten (Kennzeichenmulde links, schlichte Fläche rechts)
+        if seite > 0:
+            t.append(wb.kasten("kennzeichen", HECK - 0.004, HECK + 0.003, (lo + hi) / 2 - 0.27, (lo + hi) / 2 + 0.27, 0.03, 0.17, "lack_dunkel", fase=0.01))
+        else:
+            # Griff und Stern auf der Beifahrertür nahe der Fuge
+            t.append(wb.kasten("griff", HECK, HECK + 0.03, hi - 0.24, hi - 0.06, 0.36, 0.41, "kunststoff", fase=0.012, segmente=2))
+            t += stern_hinten(HECK + 0.006, hi - 0.10, 0.52, 0.048)
+        kinder_y = y_aussen
+        kind_fertig(f"heck_{dach}", name, t, (HECK, kinder_y, 0.0))
+    return ob
+
+
+def stern_hinten(x, y, z, r):
+    """Stern wie vorne, aber nach +X (hinten) blickend."""
+    teile_ = stern(x, y, z, r)
+    spiegel = Matrix.Translation((x, 0, 0)) @ Matrix.Scale(-1, 4, (1, 0, 0)) @ Matrix.Translation((-x, 0, 0))
+    for o in teile_:
+        o.data.transform(spiegel)
+        o.data.flip_normals()
+    return teile_
 
 
 def e_naht(einzug=0.055):
@@ -436,20 +527,25 @@ def rad(name, zwilling=False):
             if zwilling and ((i == 0 and s > 0) or (i == 1 and s < 0)):
                 continue
             yf = ym + s * (b / 2 - 0.035)
-            teile_.append(wb.zylinder("felge", (0, yf, 0), felge_r, 0.012, "felge", segmente=24, fase=0.0))
-            teile_.append(wb.zylinder("nabe", (0, yf + s * 0.012, 0), 0.075, 0.03, "felge", segmente=12, fase=0.006))
-            for k in range(6):  # Radbolzen-Kranz als kleine Kästchen
-                a = k * math.pi / 3
-                teile_.append(wb.kasten("bolzen", 0.11 * math.cos(a) - 0.012, 0.11 * math.cos(a) + 0.012,
-                                        yf + s * 0.004 - 0.008, yf + s * 0.004 + 0.008,
-                                        0.11 * math.sin(a) - 0.012, 0.11 * math.sin(a) + 0.012, "felge", fase=0.0))
+            # Stahlfelge: Schüssel (grau), Lochkranz (dunkel), Kunststoff-Radkappe in der Mitte
+            teile_.append(wb.zylinder("felge", (0, yf, 0), felge_r, 0.014, "felge", segmente=20))
+            teile_.append(wb.zylinder("felgenring", (0, yf + s * 0.006, 0), felge_r - 0.03, 0.006, "lack_dunkel", segmente=20))
+            teile_.append(wb.zylinder("schuessel", (0, yf + s * 0.010, 0), felge_r - 0.045, 0.010, "felge", segmente=20))
+            for k in range(8):
+                a = k * math.pi / 4 + math.pi / 8
+                cx, cz = 0.135 * math.cos(a), 0.135 * math.sin(a)
+                loch = wb.kasten("loch", cx - 0.026, cx + 0.026, yf + s * 0.014 - 0.003, yf + s * 0.014 + 0.003, cz - 0.016, cz + 0.016, "gummi", fase=0.0)
+                loch.data.transform(Matrix.Translation((cx, 0, cz)) @ Matrix.Rotation(-a + math.pi / 2, 4, "Y") @ Matrix.Translation((-cx, 0, -cz)))
+                teile_.append(loch)
+            kappe = wb.zylinder("radkappe", (0, yf + s * 0.022, 0), 0.085, 0.026, "kunststoff", segmente=16, fase=0.012)
+            teile_.append(kappe)
     ob = wb.vereinen(name, teile_)
     wb.ursprung(ob, (0, 0, 0))
     TEILE[name] = ob
     return ob
 
 
-def reifen(name, r, b, ym, seg=28):
+def reifen(name, r, b, ym, seg=24):
     """Reifen als gedrehtes Profil (abgerundete Flanke, Lauffläche)."""
     rf = 0.205
     prof = [(rf, -b / 2 + 0.01), (r - 0.04, -b / 2), (r - 0.012, -b / 2 + 0.012), (r, -b / 2 + 0.035),
@@ -507,209 +603,281 @@ def stern(x, y, z, r):
 
 # ---------------------------------------------------------------- Fahrerhaus
 
+def prisma_yz(name, profil_yz, x0, x1, mat):
+    """Profil in (y, z), entlang X von x0 bis x1 extrudiert."""
+    ob = wb.prisma(name, profil_yz, x0, x1, mat, achse="X")
+    return ob
+
+
+def prisma_xz(name, profil_xz, y0, y1, mat):
+    """Profil in (x, z), entlang Y von y0 bis y1 extrudiert."""
+    return wb.prisma(name, profil_xz, y0, y1, mat, achse="Y")
+
+
+def rundrechteck(cx, cy, b, h, r, n=4):
+    """Abgerundetes Rechteck um (cx, cy), Punkte gegen den Uhrzeigersinn."""
+    pts = []
+    for ex, ey, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        mx, my = cx + ex * (b / 2 - r), cy + ey * (h / 2 - r)
+        for i in range(n + 1):
+            a = math.radians(a0 + 90 * i / n)
+            pts.append((mx + r * math.cos(a), my + r * math.sin(a)))
+    return pts
+
+
 def front():
-    """Fahrerhaus: Haube, Kühlermaske, Scheinwerfer, Stoßfänger, Scheiben, Türen, Spiegel, Sitze. Endet bei x = 0."""
-    xv = X_VORN  # Front (Stoßfänger) bei negativem x
-    zb = lambda h: h - BODEN_REF      # Höhe über Fahrbahn → über Laderaumboden
-    unten_kab = zb(0.40)
-    # Stationen: (Abstand von vorn, Dachlinie über Fahrbahn, Halbbreite, Dachkantenradius, Unterkante über Fahrbahn)
-    xa = -X_VORN  # Länge Fahrerhaus
+    """Fahrerhaus nach den W907-Vorbildern: Haube, dunkle Frontmaske (Stoßfänger + Grill), Scheinwerfer,
+    Scheiben, Fahrer-/Beifahrertür als bewegliche Kinder, Spiegel, Sitze. Endet bei x = 0."""
+    xv = X_VORN
+    zb = lambda h: h - BODEN_REF
+    xa = -X_VORN
     z_kab_road = Z_KAB + BODEN_REF
+    S = Z_SCHWELLER + BODEN_REF
+    # (Abstand von vorn, Oberkante über Fahrbahn, Halbbreite, Kantenradius oben, Unterkante über Fahrbahn)
     st = [
-        (0.000, 1.000, HALB - 0.085, 0.10, 0.44),
-        (0.035, 1.085, HALB - 0.040, 0.13, 0.42),
-        (0.110, 1.130, HALB - 0.012, 0.17, 0.42),
-        (0.400, 1.200, HALB - 0.004, 0.19, Z_SCHWELLER + BODEN_REF),
-        (0.700, 1.260, HALB, 0.20, Z_SCHWELLER + BODEN_REF),
-        (0.980, 1.330, HALB, 0.13, Z_SCHWELLER + BODEN_REF),
-        (1.360, 1.830, HALB, 0.12, Z_SCHWELLER + BODEN_REF),
-        (1.700, z_kab_road - 0.05, HALB, 0.12, Z_SCHWELLER + BODEN_REF),
-        (1.840, z_kab_road, HALB, 0.14, Z_SCHWELLER + BODEN_REF),
-        (xa, z_kab_road, HALB, 0.14, Z_SCHWELLER + BODEN_REF),
+        (0.000, 1.020, HALB - 0.075, 0.10, 0.44),
+        (0.030, 1.090, HALB - 0.035, 0.13, 0.42),
+        (0.090, 1.125, HALB - 0.012, 0.16, 0.42),
+        (0.250, 1.160, HALB - 0.004, 0.18, S),
+        (0.550, 1.225, HALB, 0.18, S),
+        (0.820, 1.290, HALB, 0.16, S),
+        (0.990, 1.340, HALB, 0.13, S),
+        (1.360, 1.830, HALB, 0.12, S),
+        (1.700, z_kab_road - 0.05, HALB, 0.12, S),
+        (1.840, z_kab_road, HALB, 0.14, S),
+        (xa, z_kab_road, HALB, 0.14, S),
     ]
-    X_WS0, X_WS1 = xv + 0.980, xv + 1.700  # Windschutzscheibe unten/oben
-    ringe = []
-    for dx, zt, bh, r, zu in st:
-        ringe.append(ring_zu(xv + dx, zb(zt), zb(zu), breite_halb=bh, r=r, schulter=min(Z_SCHULTER, zb(zt) - r - 0.06)))
-    schale_ = wb.loft("kabine", ringe, "lack")
-    # Vorderer Radlauf
-    xa_v = ACHSE_V
-    zm = radlauf_mitte_z()
-    r_aus = RAD_R + RADLAUF_LUFT
+    X_WS0, X_WS1 = xv + 0.990, xv + 1.700
+    ringe = [ring_zu(xv + dx, zb(zt), zb(zu), breite_halb=bh, r=r, schulter=min(Z_SCHULTER, zb(zt) - r - 0.06))
+             for dx, zt, bh, r, zu in st]
+    kab = wb.loft("kabine", ringe, "lack")
+    xa_v, zm, r_aus = ACHSE_V, radlauf_mitte_z(), RAD_R + RADLAUF_LUFT
     for y0, y1 in ((Y_B - 0.1, Y_B + 0.42), (Y_F - 0.42, Y_F + 0.1)):
-        c = wb.zylinder("cut", (xa_v, (y0 + y1) / 2, zm), r_aus, y1 - y0, None, segmente=28)
-        wb.boolesch(schale_, c)
-    wb.glatt(schale_, 32)
-    teile_ = [schale_]
-    teile_.append(radlauf_bogen("radlauf_b", xa_v, zm, r_aus, r_aus + 0.07, Y_B - 0.02, Y_B + 0.03, von=-5, bis=185))
-    teile_.append(radlauf_bogen("radlauf_f", xa_v, zm, r_aus, r_aus + 0.07, Y_F - 0.03, Y_F + 0.02, von=-5, bis=185))
-    for y_aus, y_in in ((Y_B, Y_B + 0.42), (Y_F, Y_F - 0.42)):
-        teile_ += radhaus_innen(xa_v, zm, r_aus, y_aus, y_in)
+        wb.boolesch(kab, wb.zylinder("cut", (xa_v, (y0 + y1) / 2, zm), r_aus, y1 - y0, None, segmente=32))
 
-    # --- Stoßfänger vorn: schwarz, um die Ecken gezogen (Grundriss gerundet)
-    zs0, zs1 = zb(0.34), zb(0.62)
-    plan = []
-    rr = 0.22
-    for i in range(7):
-        a = math.pi / 2 * i / 6
-        plan.append((xv - 0.04 + rr - rr * math.cos(a), Y_F + 0.012 - rr + rr * math.sin(a) * 0 + rr * (1 - math.sin(a)) * 0))
-    plan = [(xv + 0.42, Y_F + 0.012)]
-    for i in range(7):
-        a = math.pi / 2 * (1 - i / 6)
-        plan.append((xv - 0.045 + rr - rr * math.cos(a), Y_F + 0.012 - rr + rr * math.sin(a)))
-    for i in range(7):
-        a = math.pi / 2 * (i / 6)
-        plan.append((xv - 0.045 + rr - rr * math.cos(a), Y_B - 0.012 + rr - rr * math.sin(a)))
-    plan.append((xv + 0.42, Y_B - 0.012))
-    plan = plan[::-1]
-    sf = wb.prisma("stossfaenger", plan, zs0, zs1, "kunststoff", achse="Z")
-    wb.fase(sf, 0.03, 40, segmente=2)
-    teile_.append(sf)
-    # Lufteinlass unten im Stoßfänger
-    teile_.append(wb.kasten("einlass", xv - 0.052, xv - 0.035, Y_M - 0.55, Y_M + 0.55, zb(0.39), zb(0.48), "gummi", fase=0.01))
-
-    # --- Kühlermaske: großes Trapez (unten breiter), Rahmen dunkel, drei silberne Lamellen (ohne Stern)
-    def trapez(yo, yu, z0, z1, f=0.05):
-        return [(Y_M - yu + f, z0), (Y_M + yu - f, z0), (Y_M + yu, z0 + f), (Y_M + yo, z1 - f), (Y_M + yo - f, z1),
-                (Y_M - yo + f, z1), (Y_M - yo, z1 - f), (Y_M - yu, z0 + f)]
-    gz0, gz1 = zb(0.63), zb(1.02)
-    rahmen = wb.prisma("grill_rahmen", [(zz, y) for y, zz in trapez(0.43, 0.50, gz0, gz1)], xv - 0.035, xv + 0.03, "lack_dunkel", achse="X")
-    rahmen.data.transform(Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))); rahmen.data.flip_normals(); wb.normalen_nach_aussen(rahmen)
-    wb.fase(rahmen, 0.012, 40)
-    teile_.append(rahmen)
-    innen_ = wb.prisma("grill", [(zz, y) for y, zz in trapez(0.385, 0.45, gz0 + 0.04, gz1 - 0.04, 0.035)], xv - 0.042, xv + 0.0, "gummi", achse="X")
-    innen_.data.transform(Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))); innen_.data.flip_normals(); wb.normalen_nach_aussen(innen_)
-    teile_.append(innen_)
-    for i in range(3):
-        zz = gz0 + 0.04 + (gz1 - gz0 - 0.08) * (i + 0.5) / 3
-        bh = 0.45 - (0.45 - 0.385) * (zz - gz0) / (gz1 - gz0) - 0.03
-        teile_.append(wb.kasten("lamelle", xv - 0.055, xv - 0.025, Y_M - bh, Y_M + bh, zz - 0.026, zz + 0.026, "felge", fase=0.014, segmente=2))
-
-    # Emblem in der Grillmitte: dunkle Plakette, darauf Ring und Dreizackstern (selbst modelliert, Entscheidung Jean-Luc 29.11.2026)
-    z_mitte = gz0 + 0.04 + (gz1 - gz0 - 0.08) * 0.5
-    teile_ += stern(xv - 0.058, Y_M, z_mitte, 0.085)
-
-    # --- Scheinwerfer: breit, oben der Haubenkante folgend, innen spitz zum Grill, um die Ecke gezogen.
-    #     Helle Linse mit dunklem Einsatz → heller Rand oben und außen (Tagfahrlicht-Bogen).
-    for seite in (-1, 1):
-        ya = Y_F if seite > 0 else Y_B
-        kurve = [(xv - 0.008, Y_M + seite * 0.45), (xv - 0.008, Y_M + seite * 0.62), (xv - 0.008, ya - seite * 0.12),
-                 (xv + 0.010, ya - seite * 0.06), (xv + 0.04, ya - seite * 0.022), (xv + 0.12, ya - seite * 0.006),
-                 (xv + 0.22, ya - seite * 0.004)]
-        z_unten = [zb(0.94), zb(0.86), zb(0.82), zb(0.82), zb(0.83), zb(0.86), zb(0.95)]
-        z_oben = [zb(1.01), zb(1.045), zb(1.07), zb(1.075), zb(1.075), zb(1.07), zb(1.05)]
-        n = len(kurve)
-        verts, faces = [], []
-        for (x, y), zu, zo in zip(kurve, z_unten, z_oben):
-            verts += [(x, y, zu), (x, y, zo)]
-        for (x, y), zu, zo in zip(kurve, z_unten, z_oben):
-            ein = 0.06 if x > xv + 0.03 else 0.0
-            verts += [(x + 0.06, y - seite * ein, zu), (x + 0.06, y - seite * ein, zo)]
-        for i in range(n - 1):
-            a_, b_ = 2 * i, 2 * (i + 1)
-            faces.append([a_, b_, b_ + 1, a_ + 1])
-            faces.append([2 * n + a_ + 1, 2 * n + b_ + 1, 2 * n + b_, 2 * n + a_])
-            faces.append([a_ + 1, b_ + 1, 2 * n + b_ + 1, 2 * n + a_ + 1])
-            faces.append([a_, 2 * n + a_, 2 * n + b_, b_])
-        faces.append([0, 1, 2 * n + 1, 2 * n])
-        faces.append([2 * n - 2, 4 * n - 2, 4 * n - 1, 2 * n - 1])
-        sw = wb.objekt("scheinwerfer", verts, faces, "licht_vorn")
-        wb.normalen_nach_aussen(sw)
-        teile_.append(sw)
-        # dunkler Einsatz auf der Frontfläche (lässt oben und außen einen hellen Bogen frei)
-        ys = [Y_M + seite * 0.47, Y_M + seite * 0.62, ya - seite * 0.16]
-        zu_ = [zb(0.95), zb(0.875), zb(0.84)]
-        zo_ = [zb(0.995), zb(1.02), zb(1.035)]
-        verts = [(xv - 0.014, y, z) for y, z in zip(ys, zu_)] + [(xv - 0.014, y, z) for y, z in zip(reversed(ys), reversed(zo_))]
-        ein = wb.objekt("scheinwerfer_innen", verts, [list(range(6)) if seite < 0 else list(range(6))[::-1]], "lack_dunkel")
-        sol = ein.modifiers.new("d", "SOLIDIFY"); sol.thickness = 0.006; wb.anwenden(ein)
-        teile_.append(ein)
-        # Linsen (Projektoren) im Einsatz
-        for yy in (ya - seite * 0.26, ya - seite * 0.40):
-            teile_.append(wb.zylinder("linse", (xv - 0.022, yy, zb(0.94)), 0.045, 0.014, "licht_vorn", achse="X", segmente=14))
-        # Tagfahr-/Nebellicht im Stoßfänger
-        teile_.append(wb.kasten("tfl", xv - 0.05, xv - 0.02, min(ya - seite * 0.30, ya - seite * 0.12), max(ya - seite * 0.30, ya - seite * 0.12),
-                                zb(0.45), zb(0.50), "licht_vorn", fase=0.008))
-
-    # --- Windschutzscheibe (folgt der Dachlinie zwischen den Stationen)
     def dach_z(x):
         pts = [(xv + dx, zb(zt)) for dx, zt, *_ in st]
         for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
             if x0 <= x <= x1:
                 return z0 + (z1 - z0) * (x - x0) / (x1 - x0)
         return pts[-1][1]
-    ws = []
-    xs = [X_WS0 + 0.03, X_WS0 + 0.25, X_WS1 - 0.25, X_WS1 - 0.03]
-    breit_u, breit_o = HALB - 0.135, HALB - 0.19   # W907: Scheibe fast über die ganze Breite, oben etwas schmaler
-    for i, x in enumerate(xs):
-        bh = breit_u + (breit_o - breit_u) * i / 3
-        z = dach_z(x) + 0.006
-        ws.append([(x, Y_M - bh, z), (x, Y_M + bh, z)])
-    verts = [p for row in ws for p in row]
-    faces = [[2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2] for i in range(3)]
-    sch = wb.objekt("scheibe", verts, faces, "glas")
-    sol = sch.modifiers.new("dick", "SOLIDIFY"); sol.thickness = 0.008
-    wb.anwenden(sch)
-    teile_.append(sch)
 
-    # --- Seitenscheiben + Dreiecksfenster, beidseitig (folgen dem Einzug oberhalb der Schulter)
+    def x_a(zq):  # Linie der A-Säule (hinter der Scheibenkante)
+        t = (zq - dach_z(X_WS0)) / (dach_z(X_WS1) - dach_z(X_WS0))
+        return X_WS0 + 0.10 + t * (X_WS1 - X_WS0) + 0.06
+
     h_ref = profil_halb(Z_KAB, r=0.14, sicke=False)
+
     def einzug(zq):
         for (e0, z0), (e1, z1) in zip(h_ref, h_ref[1:]):
             if z0 <= zq <= z1 and z1 > z0:
                 return e0 + (e1 - e0) * (zq - z0) / (z1 - z0)
-        return h_ref[-1][0]
-    # W907-Proportionen (über Fahrbahn): Brüstung 1,15 m vorn am Spiegeldreieck, 1,27 m an der B-Säule,
-    # Oberkante 2,08 m – das Fenster ist eher breit als hoch.
-    z_fu = zb(1.15)
-    z_fo = zb(2.08)
-    # A-Säule: Linie von Scheibenfuß zur Dachkante
-    def x_a(zq):
-        t = (zq - dach_z(X_WS0)) / (dach_z(X_WS1) - dach_z(X_WS0))
-        return X_WS0 + 0.10 + t * (X_WS1 - X_WS0) + 0.06
-    x_tuer_h = -0.16  # Hinterkante Fahrertür (B-Säule)
-    fenster = [(x_a(z_fu) + 0.03, z_fu), (x_a(z_fu) + 0.24, zb(1.22)), (x_tuer_h - 0.07, zb(1.27)),
-               (x_tuer_h - 0.07, z_fo - 0.06), (x_tuer_h - 0.13, z_fo), (x_a(z_fo) + 0.05, z_fo)]
+        return 0.0 if zq < h_ref[0][1] else h_ref[-1][0]
+
+    # ---------------- Türen: Kontur (x, z) – vorn hinter dem Radlauf, oben bis unter die Dachkante, vorn entlang der A-Säule
+    x_tv = xa_v + r_aus + 0.085            # Vorderkante unten
+    x_th = -0.16                            # Hinterkante (B-Säule)
+    z_tu, z_to = Z_SCHWELLER + 0.025, Z_KAB - 0.095
+    z_br = zb(1.13)                         # Brüstung vorn
+    kontur = [(x_tv, z_tu), (x_th, z_tu), (x_th, z_to - 0.05), (x_th - 0.05, z_to), (x_a(z_to) + 0.01, z_to),
+              (x_a(z_br) - 0.02, z_br), (x_tv, z_br - 0.05)]
+    def kontur_off(d):
+        cx = sum(p[0] for p in kontur) / len(kontur); cz = sum(p[1] for p in kontur) / len(kontur)
+        out = []
+        for x, z in kontur:
+            vx, vz = x - cx, z - cz
+            l = math.hypot(vx, vz)
+            out.append((x + vx / l * d, z + vz / l * d))
+        return out
+    tueren = {}
+    for seite, name in ((1, "tuer_fahrer"), (-1, "tuer_beifahrer")):
+        ya = Y_F if seite > 0 else Y_B
+        # Tür = Schnitt der Hülle mit dem Konturprisma (12 cm tief)
+        k = wb.kopie(kab, "tuer_haut")
+        lo, hi = sorted((ya + seite * 0.1, ya - seite * 0.12))
+        c = prisma_xz("cut", kontur, lo, hi, "innenblech")
+        wb.boolesch(k, c, "INTERSECT", material=True)
+        # Öffnung in der Kabine: 4 mm Fuge rundum, 55 cm tief (Blick auf den Sitz bei offener Tür)
+        lo2, hi2 = sorted((ya + seite * 0.1, ya - seite * 0.55))
+        c2 = prisma_xz("cut", kontur_off(0.004), lo2, hi2, "innenblech")
+        wb.boolesch(kab, c2, material=True)
+        tueren[name] = (seite, ya, [k])
+    wb.glatt(kab, 32)
+    teile_ = [kab]
+    teile_.append(radlauf_bogen("radlauf_b", xa_v, zm, r_aus, r_aus + 0.065, Y_B - 0.02, Y_B + 0.03, von=-4, bis=184))
+    teile_.append(radlauf_bogen("radlauf_f", xa_v, zm, r_aus, r_aus + 0.065, Y_F - 0.03, Y_F + 0.02, von=-4, bis=184))
+    for y_aus, y_in in ((Y_B, Y_B + 0.42), (Y_F, Y_F - 0.42)):
+        teile_ += radhaus_innen(xa_v, zm, r_aus, y_aus, y_in)
+
+    # ---------------- Frontmaske (dunkler Kunststoff): Stoßfänger + Grillrahmen, um die Ecken bis zum Radlauf
+    rr = 0.20
+    def plan_band(x_vorn, dy, x_hinten):
+        p = [(x_hinten, Y_F + dy)]
+        for i in range(8):
+            a = math.pi / 2 * (1 - i / 7)
+            p.append((x_vorn + rr - rr * math.cos(a), Y_F + dy - rr + rr * math.sin(a)))
+        for i in range(8):
+            a = math.pi / 2 * (i / 7)
+            p.append((x_vorn + rr - rr * math.cos(a), Y_B - dy + rr - rr * math.sin(a)))
+        p.append((x_hinten, Y_B - dy))
+        return p[::-1]
+    unten = wb.prisma("stossfaenger", plan_band(xv - 0.04, 0.014, xa_v - r_aus - 0.02), zb(0.33), zb(0.64), "kunststoff", achse="Z")
+    wb.fase(unten, 0.035, 40, segmente=2)
+    teile_.append(unten)
+    # obere Maskenkante unter den Scheinwerfern (bis 0,86 m), schmaler Absatz
+    mitte = wb.prisma("maske", plan_band(xv - 0.02, 0.006, xa_v - r_aus - 0.05), zb(0.62), zb(0.86), "kunststoff", achse="Z")
+    wb.fase(mitte, 0.02, 40, segmente=2)
+    teile_.append(mitte)
+    # Grill: Trapez, oben breiter (W907), Rahmen + Gitter + drei Lamellen
+    def trapez(yo, yu, z0, z1, f=0.05):
+        return [(Y_M - yu + f, z0), (Y_M + yu - f, z0), (Y_M + yu, z0 + f), (Y_M + yo, z1 - f), (Y_M + yo - f, z1),
+                (Y_M - yo + f, z1), (Y_M - yo, z1 - f), (Y_M - yu, z0 + f)]
+    gz0, gz1 = zb(0.66), zb(1.035)
+    rahmen = prisma_yz("grill_rahmen", trapez(0.50, 0.43, gz0, gz1, 0.07), xv - 0.045, xv + 0.03, "kunststoff")
+    wb.fase(rahmen, 0.014, 40, segmente=2)
+    teile_.append(rahmen)
+    teile_.append(prisma_yz("grill", trapez(0.455, 0.39, gz0 + 0.04, gz1 - 0.04, 0.05), xv - 0.052, xv, "gummi"))
+    for i in range(3):
+        zz = gz0 + 0.04 + (gz1 - gz0 - 0.08) * (i + 0.5) / 3
+        t = (zz - gz0) / (gz1 - gz0)
+        bh = 0.39 + (0.455 - 0.39) * t - 0.03
+        teile_.append(wb.kasten("lamelle", xv - 0.068, xv - 0.035, Y_M - bh, Y_M + bh, zz - 0.022, zz + 0.022, "lack_dunkel", fase=0.012, segmente=2))
+    teile_ += stern(xv - 0.074, Y_M, gz0 + 0.04 + (gz1 - gz0 - 0.08) * 0.5, 0.085)
+    # unterer Lufteinlass mit Gitter und Nebelscheinwerfer-Mulden
+    teile_.append(wb.kasten("einlass", xv - 0.058, xv - 0.035, Y_M - 0.40, Y_M + 0.40, zb(0.44), zb(0.58), "gummi", fase=0.015))
+    for s_ in (-1, 1):
+        yy = Y_M + s_ * 0.73
+        teile_.append(wb.kasten("nebel_mulde", xv - 0.03, xv + 0.02, yy - 0.10, yy + 0.10, zb(0.44), zb(0.56), "gummi", fase=0.03, segmente=2))
+        teile_.append(wb.zylinder("nebel", (xv - 0.025, yy, zb(0.50)), 0.038, 0.012, "licht_vorn", achse="X", segmente=16))
+
+    # ---------------- Scheinwerfer: Unterkante steigt nach innen, innen spitz am Grill, außen um die Ecke gezogen
     for seite in (-1, 1):
         ya = Y_F if seite > 0 else Y_B
-        verts = []
-        for x, zz in fenster:
-            verts.append((x, ya - seite * (einzug(zz) - 0.004), zz))
-        for x, zz in fenster:
-            verts.append((x, ya - seite * (einzug(zz) + 0.004), zz))
-        k = len(fenster)
-        faces = [list(range(k)), list(range(2 * k - 1, k - 1, -1))]
-        faces += [[i, k + i, k + (i + 1) % k, (i + 1) % k] for i in range(k)]
-        f = wb.objekt("seitenscheibe", verts, faces, "glas")
-        wb.normalen_nach_aussen(f)
-        teile_.append(f)
-        # Türfugen (vorn hinter dem Radlauf, hinten an der B-Säule) und Griff
-        for xf in (ACHSE_V + r_aus + 0.10, x_tuer_h):
-            teile_.append(wb.kasten("fuge", xf - 0.003, xf + 0.003, min(ya, ya + seite * 0.004), max(ya, ya + seite * 0.004) + 0.0001,
-                                    Z_SCHWELLER + 0.05, zb(1.25), "kunststoff", fase=0.0))
-        teile_.append(wb.kasten("griff", x_tuer_h - 0.30, x_tuer_h - 0.12, min(ya, ya + seite * 0.018), max(ya, ya + seite * 0.018),
-                                Z_SCHULTER - 0.06, Z_SCHULTER - 0.02, "kunststoff", fase=0.008))
-        # Spiegel: Arm + großes Gehäuse, schwarz
-        xs_ = x_a(z_fu) + 0.06
-        teile_.append(wb.kasten("spiegelarm", xs_ - 0.03, xs_ + 0.05, min(ya, ya + seite * 0.20), max(ya, ya + seite * 0.20),
-                                z_fu + 0.02, z_fu + 0.07, "kunststoff", fase=0.012))
-        teile_.append(wb.kasten("spiegel", xs_ - 0.02, xs_ + 0.10, min(ya + seite * 0.14, ya + seite * 0.27), max(ya + seite * 0.14, ya + seite * 0.27),
-                                z_fu - 0.02, z_fu + 0.34, "kunststoff", fase=0.03, segmente=2))
-        # Seitenblinker/Leuchte im Radlauf-Bereich weggelassen (Modellbau)
-    # --- Innen: Armaturenbrett, Lenkrad, Sitze
+        kurve = [(xv - 0.012, Y_M + seite * 0.505), (xv - 0.012, Y_M + seite * 0.62), (xv - 0.010, ya - seite * 0.13),
+                 (xv + 0.012, ya - seite * 0.065), (xv + 0.045, ya - seite * 0.028), (xv + 0.13, ya - seite * 0.010),
+                 (xv + 0.25, ya - seite * 0.006)]
+        z_u = [zb(1.005), zb(0.94), zb(0.885), zb(0.875), zb(0.88), zb(0.91), zb(1.03)]
+        z_o = [zb(1.035), zb(1.07), zb(1.095), zb(1.10), zb(1.10), zb(1.095), zb(1.08)]
+        n = len(kurve)
+        verts, faces = [], []
+        for (x, y), zu, zo in zip(kurve, z_u, z_o):
+            verts += [(x, y, zu), (x, y, zo)]
+        for (x, y), zu, zo in zip(kurve, z_u, z_o):
+            ein = 0.06 if x > xv + 0.03 else 0.0
+            verts += [(x + 0.07, y - seite * ein, zu), (x + 0.07, y - seite * ein, zo)]
+        for i in range(n - 1):
+            a_, b_ = 2 * i, 2 * (i + 1)
+            faces += [[a_, b_, b_ + 1, a_ + 1], [2 * n + a_ + 1, 2 * n + b_ + 1, 2 * n + b_, 2 * n + a_],
+                      [a_ + 1, b_ + 1, 2 * n + b_ + 1, 2 * n + a_ + 1], [a_, 2 * n + a_, 2 * n + b_, b_]]
+        faces += [[0, 1, 2 * n + 1, 2 * n], [2 * n - 2, 4 * n - 2, 4 * n - 1, 2 * n - 1]]
+        sw = wb.objekt("scheinwerfer", verts, faces, "licht_vorn")
+        wb.normalen_nach_aussen(sw)
+        teile_.append(sw)
+        # dunkle Einfassung 1,2 cm rundum (wie das schwarze Gehäuse hinter der klaren Scheibe)
+        v2 = []
+        for (x, y), zu, zo in zip(kurve, z_u, z_o):
+            seit = x > xv + 0.03          # Teil auf der Flanke: nicht nach außen überstehen
+            xx, yy = (x + 0.012, y - seite * 0.003) if seit else (x + 0.005, y)
+            v2 += [(xx, yy, zu - 0.014), (xx, yy, zo + (0.0 if seit else 0.012))]
+        for (x, y), zu, zo in zip(kurve, z_u, z_o):
+            ein = 0.06 if x > xv + 0.03 else 0.0
+            v2 += [(x + 0.07, y - seite * ein, zu - 0.014), (x + 0.07, y - seite * ein, zo + 0.012)]
+        v2[0] = (v2[0][0], v2[0][1] - seite * 0.012, v2[0][2]); v2[1] = (v2[1][0], v2[1][1] - seite * 0.012, v2[1][2])
+        rand = wb.objekt("scheinwerfer_rand", v2, [f[:] for f in faces], "kunststoff")
+        wb.normalen_nach_aussen(rand)
+        teile_.append(rand)
+        # Chrom-Innenleben: breiter Reflektorstreifen
+        y0r, y1r = sorted((Y_M + seite * 0.60, ya - seite * 0.13))
+        teile_.append(wb.kasten("chrom", xv - 0.014, xv - 0.008, y0r, y1r, zb(0.95), zb(1.05), "felge", fase=0.006))
+        # Innenleben: Reflektoren (hell) und Tagfahrlicht-Bogen
+        for yy in (ya - seite * 0.24, ya - seite * 0.38):
+            teile_.append(wb.zylinder("reflektor", (xv - 0.018, yy, zb(0.995)), 0.055, 0.010, "felge", achse="X", segmente=16))
+            teile_.append(wb.zylinder("linse", (xv - 0.024, yy, zb(0.995)), 0.032, 0.008, "licht_vorn", achse="X", segmente=12))
+        y0, y1 = sorted((Y_M + seite * 0.62, ya - seite * 0.12))
+        teile_.append(wb.kasten("tfl", xv - 0.020, xv - 0.012, y0, y1, zb(1.065), zb(1.08), "licht_vorn", fase=0.004))
+        # Blinker unten im Scheinwerfer (bernsteinfarben gibt es nicht im Vertrag → licht_vorn, schmal)
+    # Lüftungsschlitze hinten auf der Haube
+    for seite in (-1, 1):
+        yy = Y_M + seite * 0.62
+        xs = X_WS0 - 0.10
+        teile_.append(wb.kasten("haubenschlitz", xs - 0.07, xs + 0.07, yy - 0.13, yy + 0.13, dach_z(xs) - 0.004, dach_z(xs) + 0.008, "kunststoff", fase=0.006))
+    # Windlauf + Scheibenwischer
+    teile_.append(wb.kasten("windlauf", X_WS0 - 0.03, X_WS0 + 0.04, Y_M - 0.80, Y_M + 0.80, dach_z(X_WS0) - 0.01, dach_z(X_WS0) + 0.012, "kunststoff", fase=0.006))
+    for yy in (Y_M + 0.35, Y_M - 0.30):
+        teile_.append(wb.kasten("wischer", X_WS0 + 0.02, X_WS0 + 0.05, yy - 0.33, yy + 0.33, dach_z(X_WS0 + 0.035) + 0.008, dach_z(X_WS0 + 0.035) + 0.022, "gummi", fase=0.004))
+
+    # ---------------- Windschutzscheibe (fast volle Breite, dunkler Rand)
+    def scheibe(name, rand, mat, dz):
+        xs = [X_WS0 + 0.03 + rand, X_WS0 + 0.25, X_WS1 - 0.25, X_WS1 - 0.03 - rand]
+        bu, bo = HALB - 0.135 - rand, HALB - 0.19 - rand
+        ws = []
+        for i, x in enumerate(xs):
+            bh = bu + (bo - bu) * i / 3
+            z = dach_z(x) + dz
+            ws.append([(x, Y_M - bh, z), (x, Y_M + bh, z)])
+        verts = [p for row in ws for p in row]
+        ob = wb.objekt(name, verts, [[2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2] for i in range(3)], mat)
+        sol = ob.modifiers.new("dick", "SOLIDIFY"); sol.thickness = 0.006
+        wb.anwenden(ob)
+        return ob
+    teile_.append(scheibe("scheibe_rand", 0.0, "kunststoff", 0.004))
+    teile_.append(scheibe("scheibe", 0.05, "glas", 0.008))
+
+    # ---------------- Teile der Türen: Fenster, schwarzes Spiegeldreieck, Spiegel, Griff, Schutzleiste
+    z_fu, z_fo = zb(1.15), zb(2.08)
+    # W907: kleines schwarzes Dreieck unten vorn (Spiegelfuß), darüber folgt die Fensterkante der A-Säule
+    z_d = zb(1.42)
+    fenster = [(x_a(z_fu) + 0.23, zb(1.20)), (x_th - 0.075, zb(1.27)), (x_th - 0.075, z_fo - 0.06), (x_th - 0.135, z_fo),
+               (x_a(z_fo) + 0.035, z_fo), (x_a(z_d) + 0.055, z_d)]
+    dreieck = [(x_a(z_fu) + 0.02, z_fu), (x_a(z_fu) + 0.215, zb(1.19)), (x_a(z_d) + 0.04, z_d - 0.01)]
+    def flaeche_seite(name, poly, ya, seite, mat, ab=0.004, dick=0.006):
+        verts = [(x, ya - seite * (einzug(z) - ab), z) for x, z in poly] + \
+                [(x, ya - seite * (einzug(z) - ab + dick), z) for x, z in poly]
+        k = len(poly)
+        faces = [list(range(k)), list(range(2 * k - 1, k - 1, -1))] + [[i, k + i, k + (i + 1) % k, (i + 1) % k] for i in range(k)]
+        ob = wb.objekt(name, verts, faces, mat)
+        wb.normalen_nach_aussen(ob)
+        return ob
+    kinder = {}
+    for name, (seite, ya, haut) in tueren.items():
+        t = list(haut)
+        t.append(flaeche_seite("fenster", fenster, ya, seite, "glas"))
+        t.append(flaeche_seite("dreieck", dreieck, ya, seite, "kunststoff", ab=0.006))
+        # Spiegel am Dreieck: Fuß + großes Gehäuse
+        xs_ = x_a(z_fu) + 0.10
+        y_arm0, y_arm1 = sorted((ya, ya + seite * 0.17))
+        t.append(wb.kasten("spiegelfuss", xs_ - 0.05, xs_ + 0.06, y_arm0, y_arm1, z_fu + 0.01, z_fu + 0.07, "kunststoff", fase=0.015, segmente=2))
+        y_s0, y_s1 = sorted((ya + seite * 0.12, ya + seite * 0.27))
+        sp = wb.kasten("spiegel", xs_ - 0.03, xs_ + 0.09, y_s0, y_s1, z_fu - 0.03, z_fu + 0.33, "kunststoff", fase=0.035, segmente=3)
+        t.append(sp)
+        t.append(wb.kasten("spiegelglas", xs_ + 0.088, xs_ + 0.095, y_s0 + 0.015, y_s1 - 0.015, z_fu + 0.0, z_fu + 0.30, "glas", fase=0.0))
+        # Griff (schwarz, waagrecht) unter dem Fenster
+        y_g0, y_g1 = sorted((ya, ya + seite * 0.022))
+        t.append(wb.kasten("griff", x_th - 0.36, x_th - 0.17, y_g0, y_g1, zb(1.05), zb(1.09), "kunststoff", fase=0.01, segmente=2))
+        # Schutzleiste (Flankenschutz) unten an der Tür
+        y_l0, y_l1 = sorted((ya - seite * 0.002, ya + seite * 0.012))
+        t.append(wb.kasten("leiste", x_tv + 0.01, x_th - 0.006, y_l0, y_l1, LEISTE[0], LEISTE[1], "kunststoff", fase=0.008))
+        kinder[name] = (t, (x_tv, ya, z_tu))   # Drehpunkt: Vorderkante unten an der Außenhaut (Scharnierlinie)
+    # Schutzleiste an der Kabine hinter der Tür bis zur Trennwand
+    for seite in (-1, 1):
+        ya = Y_F if seite > 0 else Y_B
+        y_l0, y_l1 = sorted((ya - seite * 0.002, ya + seite * 0.012))
+        teile_.append(wb.kasten("leiste", x_th + 0.004, 0.0, y_l0, y_l1, LEISTE[0], LEISTE[1], "kunststoff", fase=0.0))
+
+    # ---------------- Innen: Armaturen, Lenkrad, Sitze, Trennwand
     teile_.append(wb.kasten("armaturen", X_WS0 - 0.05, X_WS0 + 0.45, Y_B + 0.12, Y_F - 0.12, zb(1.00), zb(1.30), "kunststoff", fase=0.04, segmente=2))
     lr = wb.zylinder("lenkrad", (X_WS0 + 0.55, Y_F - 0.42, zb(1.33)), 0.19, 0.03, "kunststoff", achse="X", segmente=20)
-    lr.rotation_euler = (0, math.radians(-25), 0)
-    wb.anwenden(lr)
-    lr.data.transform(Matrix.Identity(4))
+    lr.data.transform(Matrix.Translation((X_WS0 + 0.55, Y_F - 0.42, zb(1.33))) @ Matrix.Rotation(math.radians(-25), 4, "Y") @ Matrix.Translation((-(X_WS0 + 0.55), -(Y_F - 0.42), -zb(1.33))))
     teile_.append(lr)
     x_sitz = -0.85
     for (y0, y1) in ((Y_F - 0.72, Y_F - 0.20), (Y_B + 0.18, Y_B + 0.98)):
         teile_.append(wb.kasten("sitz", x_sitz - 0.30, x_sitz + 0.20, y0, y1, zb(0.95), zb(1.10), "polster", fase=0.04, segmente=2))
         teile_.append(wb.kasten("lehne", x_sitz + 0.12, x_sitz + 0.28, y0, y1, zb(1.10), zb(1.75), "polster", fase=0.04, segmente=2))
-    # Trennwand (Innenseite Laderaum) – Innenblech
     teile_.append(wb.kasten("trennwand", -0.04, -0.002, Y_B + WAND, Y_F - WAND, 0.0, Z_KAB - 0.07, "innenblech", fase=0.0))
-    return teil_fertig("front", teile_, X_VORN)
+    ob = teil_fertig("front", teile_, X_VORN)
+    for name, (t, dreh) in kinder.items():
+        kind_fertig("front", name, t, dreh)
+    return ob
 
 
 # ================================================================ Aufbau je Kombination
@@ -819,15 +987,44 @@ def aufbau_fuer(k):
 
 # ================================================================ Zusammenbau & Vorschau
 
-def zusammenbau(eintrag, coll):
+def dreiecke_teil(name):
+    return wb.dreiecke(TEILE[name]) + sum(wb.dreiecke(k) for k in KINDER.get(name, {}).values())
+
+
+def bewegung(dach_liste, tuerB_max):
+    """Wie sich die Türen öffnen (Website-Koordinaten, Winkel in Grad um die Y-Achse des Kindknotens)."""
+    b = {"front": {"tuer_fahrer": {"art": "drehen", "achse": [0, 1, 0], "offen": 70},
+                   "tuer_beifahrer": {"art": "drehen", "achse": [0, 1, 0], "offen": -70}}}
+    for d in dach_liste:
+        b[f"heck_{d}"] = {f"tuer_hinten_fahrer_{d}": {"art": "drehen", "achse": [0, 1, 0], "offen": 180, "halb": 90},
+                          f"tuer_hinten_beifahrer_{d}": {"art": "drehen", "achse": [0, 1, 0], "offen": -180, "halb": -90}}
+        b[f"schiebetuer_{d}"] = {"selbst": {"art": "schieben", "hinweis": "erst nach außen (z), dann nach hinten (x); x = Türbreite der Kombination + 0,02",
+                                            "schritte": [{"z": 0.06}, {"x": "tuerB+0.02"}]}}
+    return b
+
+
+def zusammenbau(eintrag, coll, offen=0.0):
+    """Baut eine Kombination aus den Teilen; offen = 0 … 1 öffnet alle Türen anteilig (Prüfbilder)."""
     obs = []
+    bw = bewegung(list(DAECHER), 0)
     for t in eintrag["teile"]:
         src = TEILE[t["knoten"]]
         o = src.copy()
         o.location = (t["x"], 0.0, t["y"])
         o.scale = (t["sx"], 1, 1)
+        if t["knoten"].startswith("schiebetuer") and offen:
+            tb = eintrag["masse"]["tuerB"]
+            o.location = (t["x"] + offen * (tb + 0.02), -0.06 * min(1.0, offen * 4), t["y"])
         coll.objects.link(o)
         obs.append(o)
+        for kname, kob in KINDER.get(t["knoten"], {}).items():
+            k = kob.copy()
+            rel = kob.location - src.location
+            k.location = Vector((t["x"], 0.0, t["y"])) + Vector((rel.x * t["sx"], rel.y, rel.z))
+            winkel = bw.get(t["knoten"], {}).get(kname, {}).get("halb" if "hinten" in kname else "offen", 0)
+            k.rotation_euler = (0, 0, math.radians(winkel * offen))
+            coll.objects.link(k)
+            obs.append(k)
     for r in eintrag["raeder"]:
         o = TEILE[r["knoten"]].copy()
         o.location = (r["x"], -r["z"], r["y"])
@@ -836,7 +1033,7 @@ def zusammenbau(eintrag, coll):
     return obs
 
 
-def ansicht(eintrag, blick, pfad, breite=800, hoehe=460, ortho_rand=1.08, ortho=None, ziel_z=None):
+def ansicht(eintrag, blick, pfad, breite=800, hoehe=460, ortho_rand=1.08, ortho=None, ziel_z=None, eevee=False):
     ms = eintrag["masse"]
     L_ges = ms["laengeAussen"]
     x_mitte = ms["L"] + HECK + HECK_UEBER - L_ges / 2
@@ -854,9 +1051,14 @@ def ansicht(eintrag, blick, pfad, breite=800, hoehe=460, ortho_rand=1.08, ortho=
         wb.kamera(ziel, (1, 0, 0), 30, ortho=ortho or max(B_AUSSEN * 1.5, hoehe_ges * 1.18 * breite / hoehe))
     elif blick == "schraeg":
         wb.kamera(ziel + Vector((-0.3, 0, -0.2)), (-0.62, -0.72, 0.30), 9.5 + L_ges * 0.55, linse=50)
+    elif blick == "oben":
+        wb.kamera(ziel, (0, 0, 1), 30, ortho=ortho or L_ges * 1.25)
     elif blick == "schraeg_hinten":
-        wb.kamera(ziel, (0.70, -0.62, 0.42), 9 + L_ges * 0.45, linse=50)
-    wb.vorschau_einrichten(breite, hoehe)
+        wb.kamera(ziel + Vector((0, 0, -0.25)), (0.70, -0.62, 0.38), 10.5 + L_ges * 0.5, linse=50)
+    if eevee:
+        wb.vorschau_eevee(breite, hoehe)
+    else:
+        wb.vorschau_einrichten(breite, hoehe)
     wb.rendern(pfad)
 
 
@@ -910,7 +1112,7 @@ def main():
         rad("rad_zwilling", zwilling=True)
 
     # Alle Teile in den Lager-Ordner, ausblenden fürs Rendern
-    for ob in TEILE.values():
+    for ob in list(TEILE.values()) + [k for d in KINDER.values() for k in d.values()]:
         for c in ob.users_collection:
             c.objects.unlink(ob)
         lager.objects.link(ob)
@@ -919,13 +1121,15 @@ def main():
     # ---- aufbau.json
     aufbau = {"version": 1, "quelle": "werkstatt/scripts/sprinter.py aus werkstatt/masse/sprinter.json",
               "knoten": {n: {"dreiecke": wb.dreiecke(o), "laenge": TEIL_LAENGE.get(n)} for n, o in TEILE.items()},
+              "kinder": {t: {k: {"dreiecke": wb.dreiecke(o)} for k, o in d.items()} for t, d in KINDER.items()},
+              "bewegung": bewegung(list(DAECHER), 0),
               "kombinationen": {}}
     for k in KOMBIS:
         aufbau["kombinationen"][kombi_schluessel(k)] = aufbau_fuer(k)
     # Dreiecke der schwersten Kombination
     max_d, max_k = 0, None
     for key, e in aufbau["kombinationen"].items():
-        n = sum(wb.dreiecke(TEILE[t["knoten"]]) for t in e["teile"]) + sum(wb.dreiecke(TEILE[r["knoten"]]) for r in e["raeder"])
+        n = sum(dreiecke_teil(t["knoten"]) for t in e["teile"]) + sum(wb.dreiecke(TEILE[r["knoten"]]) for r in e["raeder"])
         e["dreiecke"] = n
         if n > max_d:
             max_d, max_k = n, key
@@ -940,17 +1144,17 @@ def main():
     # ---- GLB: jedes Teil als leerer Knoten oberster Ebene (Vertragsname, ohne Transform) mit der Form
     #      als Kind „<name>_form“. Die Quantisierung von gltf-transform legt ihre Verschiebung/Skalierung
     #      auf den Formknoten – der Knoten oberster Ebene bleibt frei für die Lage aus aufbau.json.
-    wb.export_glb_teile(TEILE, os.path.join(REPO, "public", "modelle", "sprinter", "karosserie.glb"), ARG.get("glb-liste"))
+    wb.export_glb_teile(TEILE, os.path.join(REPO, "public", "modelle", "sprinter", "karosserie.glb"), ARG.get("glb-liste"), KINDER)
 
     # ---- Vorschauen
     lager.hide_render = True
     vorschau = os.path.join(REPO, "werkstatt", "vorschau")
     pruef = os.path.join(REPO, "werkstatt", "build", "pruefung")
     nur = ARG.get("nur")
-    def bau(key):
+    def bau(key, offen=0.0):
         coll = bpy.data.collections.new("Zusammenbau")
         bpy.context.scene.collection.children.link(coll)
-        zusammenbau(aufbau["kombinationen"][key], coll)
+        zusammenbau(aufbau["kombinationen"][key], coll, offen)
         return coll
     def weg(coll):
         for o in list(coll.objects):
@@ -979,12 +1183,29 @@ def main():
     # große Schrägansicht: Standard, Hochdach, Heck
     gross = "standard-hoch-heck-einzel"
     coll = bau(gross)
-    p_gross = ansicht(aufbau["kombinationen"][gross], "schraeg", os.path.join(kacheln, "gross.png"), 1000, 560) or os.path.join(kacheln, "gross.png")
+    p_gross = os.path.join(kacheln, "gross.png")
+    ansicht(aufbau["kombinationen"][gross], "schraeg", p_gross, 1000, 560, eevee=True)
+    ansicht(aufbau["kombinationen"][gross], "schraeg", os.path.join(vorschau, "sprinter_eevee_vorn.png"), 1200, 700, eevee=True)
+    ansicht(aufbau["kombinationen"][gross], "schraeg_hinten", os.path.join(vorschau, "sprinter_eevee_hinten.png"), 1200, 700, eevee=True)
     p_hinten = os.path.join(kacheln, "gross_hinten.png")
-    ansicht(aufbau["kombinationen"][gross], "schraeg_hinten", p_hinten, 540, 560)
+    ansicht(aufbau["kombinationen"][gross], "schraeg_hinten", p_hinten, 540, 560, eevee=True)
     for blick in ("vorn", "seite", "hinten", "schraeg"):
         ansicht(aufbau["kombinationen"][gross], blick, os.path.join(vorschau, f"sprinter_{blick}.png"), 800, 480)
     weg(coll)
+    # Türen offen: Fahrer-/Beifahrertür 70°, Hecktüren 90°, Schiebetür ganz auf
+    coll = bau(gross, offen=1.0)
+    p_off_v = os.path.join(kacheln, "offen_vorn.png")
+    p_off_h = os.path.join(kacheln, "offen_hinten.png")
+    ansicht(aufbau["kombinationen"][gross], "schraeg", p_off_v, 780, 460, eevee=True)
+    ansicht(aufbau["kombinationen"][gross], "schraeg_hinten", p_off_h, 780, 460, eevee=True)
+    p_off_o = os.path.join(kacheln, "offen_oben.png")
+    ansicht(aufbau["kombinationen"][gross], "oben", p_off_o, 780, 300)
+    p_off_r = os.path.join(kacheln, "offen_hinten_gerade.png")
+    ansicht(aufbau["kombinationen"][gross], "hinten", p_off_r, 780, 300, ortho=5.2)
+    weg(coll)
+    wb.kontaktbogen([[(p_off_v, "Fahrertür, Beifahrertür und Schiebetür offen"), (p_off_h, "Hecktüren 90° offen")],
+                     [(p_off_o, "von oben"), (p_off_r, "von hinten")]],
+                    os.path.join(vorschau, "sprinter_tueren_offen.png"))
     # Längen nebeneinander (Hochdach; Kompakt mit Hochdach gibt es nur mit Frontantrieb), gleicher Maßstab
     laengen_keys = ["kompakt-hoch-front-einzel", "standard-hoch-heck-einzel", "lang-hoch-heck-einzel", "extralang-hoch-heck-einzel"]
     laengen_keys = [k for k in laengen_keys if k in aufbau["kombinationen"]]
