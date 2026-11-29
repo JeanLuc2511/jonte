@@ -5,14 +5,21 @@ Nächstes tun soll, offene Fragen.
 
 ---
 
+## 29.11.2026 – Werkstatt, W1 Nachtrag 2: Stern im Grill
+
+- Jean-Luc hat entschieden: **Der Sprinter bekommt den Stern** (selbst modelliert: dunkle Plakette, Ring, drei Zacken,
+  Material `felge`). Die Regel in `werkstatt/CLAUDE.md` ist entsprechend angepasst. Sonst weiterhin keine Logos und
+  keine Schriftzüge, auch nicht an den Geräten der Bibliothek.
+- **Bitte Web-Sitzung:** In `docs/05-sprinter-modell.md` stehen noch „Kein Stern“ (Abschnitte „Aufbau der Karosserie“
+  und „Regeln“). Die Werkstatt darf die Datei nicht ändern, bitte dort nachziehen.
+- Sonst nichts geändert: Knoten, `aufbau.json`, Lage der Teile wie gehabt. **Als Nächstes: Web-Sitzung S1.**
+
 ## 29.11.2026 – Werkstatt, W1 Nachtrag nach Rückmeldung Jean-Luc
 
 - Jean-Luc: Kontaktbogen passt. Fenster an die W907-Proportionen angepasst: Seitenscheibe breiter als hoch
   (Brüstung 1,15–1,27 m, Oberkante 2,08 m über Fahrbahn, Knick am Spiegeldreieck, hinten oben gerundet),
   Windschutzscheibe fast über die ganze Breite. Spiegel sitzen jetzt auf Brüstungshöhe.
-- Neutrale runde Plakette in der Grillmitte (Material `felge`) als Platz für das Emblem – **kein Mercedes-Stern**
-  (Regel aus `werkstatt/CLAUDE.md` und `docs/05-sprinter-modell.md`). Jean-Luc wünscht sich den Stern; offen, ob die
-  Regel geändert wird. Bis dahin bleibt die Plakette leer.
+- Runde Plakette in der Grillmitte als Platz für das Emblem (inzwischen mit Stern, siehe Nachtrag 2).
 - Knoten, `aufbau.json`-Schema und Lage der Teile unverändert. **Als Nächstes: Web-Sitzung S1.**
 
 ## 29.11.2026 – Werkstatt, Schritt W1 fertig (Sprinter)

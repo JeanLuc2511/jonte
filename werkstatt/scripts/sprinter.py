@@ -471,6 +471,40 @@ def reifen(name, r, b, ym, seg=28):
     return ob
 
 
+def stern(x, y, z, r):
+    """Emblem: Plakette (gummi), Ring und Stern mit drei Zacken (felge), Blick nach -X."""
+    teile_ = [wb.zylinder("plakette", (x + 0.004, y, z), r, 0.014, "gummi", achse="X", segmente=32, fase=0.003)]
+    # Ring als Kranz aus Vierecken
+    verts, faces, seg = [], [], 32
+    r_a, r_i = r * 0.92, r * 0.80
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        for rr in (r_a, r_i):
+            for xx in (x - 0.008, x - 0.002):
+                verts.append((xx, y + rr * math.cos(a), z + rr * math.sin(a)))
+    for i in range(seg):
+        a, b = 4 * i, 4 * ((i + 1) % seg)
+        faces += [[a, b, b + 1, a + 1], [a + 2, a + 3, b + 3, b + 2], [a, a + 2, b + 2, b], [a + 1, b + 1, b + 3, a + 3]]
+    ring = wb.objekt("ring", verts, faces, "felge")
+    wb.normalen_nach_aussen(ring)
+    teile_.append(ring)
+    # drei Zacken (oben, unten links, unten rechts) als flache Rauten mit Grat
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        ca, sa = math.cos(a), math.sin(a)
+        cb, sb = -sa, ca            # quer zur Zacke
+        spitze, breite, hinten = r * 0.84, r * 0.17, r * 0.10
+        def p(l, q, xx):
+            return (xx, y + l * ca + q * cb, z + l * sa + q * sb)
+        v = [p(spitze, 0, x - 0.006), p(0, breite, x - 0.006), p(-hinten, 0, x - 0.006), p(0, -breite, x - 0.006),
+             p(spitze * 0.5, 0, x - 0.014)]       # Grat steht vor
+        f = [[0, 4, 1], [1, 4, 2], [2, 4, 3], [3, 4, 0], [0, 1, 2, 3]]
+        z_ = wb.objekt("zacke", v, f, "felge")
+        wb.normalen_nach_aussen(z_)
+        teile_.append(z_)
+    return teile_
+
+
 # ---------------------------------------------------------------- Fahrerhaus
 
 def front():
@@ -551,9 +585,9 @@ def front():
         bh = 0.45 - (0.45 - 0.385) * (zz - gz0) / (gz1 - gz0) - 0.03
         teile_.append(wb.kasten("lamelle", xv - 0.055, xv - 0.025, Y_M - bh, Y_M + bh, zz - 0.026, zz + 0.026, "felge", fase=0.014, segmente=2))
 
-    # Emblem-Platz: neutrale runde Plakette auf der mittleren Lamelle (kein Markenzeichen)
+    # Emblem in der Grillmitte: dunkle Plakette, darauf Ring und Dreizackstern (selbst modelliert, Entscheidung Jean-Luc 29.11.2026)
     z_mitte = gz0 + 0.04 + (gz1 - gz0 - 0.08) * 0.5
-    teile_.append(wb.zylinder("plakette", (xv - 0.062, Y_M, z_mitte), 0.072, 0.016, "felge", achse="X", segmente=24, fase=0.004))
+    teile_ += stern(xv - 0.058, Y_M, z_mitte, 0.085)
 
     # --- Scheinwerfer: breit, oben der Haubenkante folgend, innen spitz zum Grill, um die Ecke gezogen.
     #     Helle Linse mit dunklem Einsatz → heller Rand oben und außen (Tagfahrlicht-Bogen).

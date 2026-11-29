@@ -32,7 +32,8 @@ Hintergrund (nur lesen): `docs/05-sprinter-modell.md`.
   korrigieren. Erst weitermachen, wenn es stimmt.
 - **Keine fremden Modelle, Texturen, Fotos oder Baupläne** im Repo. Maße aus Hersteller-Unterlagen abtippen,
   Quelle notieren. Fotos, die Jean-Luc im Chat gibt, nur ansehen.
-- **Kein Mercedes-Stern, keine Schriftzüge, keine Herstellerlogos** an Fahrzeug und Geräten.
+- **Keine Schriftzüge und keine Herstellerlogos** an Fahrzeug und Geräten. Einzige Ausnahme: der Stern im Grill des
+  Sprinters, selbst modelliert (Entscheidung Jean-Luc, 29.11.2026).
 - Jede Datei hält den Vertrag ein (`werkstatt/VERTRAG.md`). Den Vertrag änderst du nicht still, sondern schreibst
   Änderungswünsche in die Übergabe.
 - Sprache in Dateien, Kommentaren und Commits: Deutsch.
