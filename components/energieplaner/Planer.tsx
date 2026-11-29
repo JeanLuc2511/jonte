@@ -6,7 +6,7 @@ import { defaultRoof, startZustand, type PlanerZustand, type StufeId } from "@/l
 import { mitPlatz, offen, planAusCode, platzVorschlag, rechneErgebnis, vorschau } from "@/lib/energie/planer";
 import { STEPS } from "@/lib/energie/planer-daten";
 import { Ergebnis } from "./Ergebnis";
-import { Rueckfall2D } from "./Rueckfall2D";
+import { Modell } from "./Modell";
 import { SchrittAufbau } from "./schritte/Aufbau";
 import { SchrittBestand } from "./schritte/Bestand";
 import { SchrittFahrzeug } from "./schritte/Fahrzeug";
@@ -68,7 +68,7 @@ export function Planer({ start }: { start?: { fahrzeug?: string } }) {
   };
 
   const Schritt = SCHRITTE[step];
-  const buehne = <Rueckfall2D st={ergebnis?.sv ?? st} r={ergebnis?.r ?? r} />;
+  const buehne = <Modell st={ergebnis?.sv ?? st} r={ergebnis?.r ?? r} schritt={step} />;
 
   return (
     <section className="seite scroll-mt-28 py-8 lg:py-12" ref={oben}>
