@@ -41,18 +41,20 @@ function Rad({ x, y, z, r, rollt }: { x: number; y: number; z: number; r: number
  * weich auf die neuen Maße – der Wagen wächst sichtbar, die Hinterachse wandert mit.
  * Später austauschbar: Wer ein lizenziertes Modell hat, ersetzt nur diese Komponente.
  */
-export function Karosserie({ m, schnitt, sichtbar = true, rollt }: {
+export function Karosserie({ m, schnitt, sichtbar = true, hausOpaz = 1, rollt }: {
   m: Masse;
   /** Schnittmodell: Beifahrerwand, Dach und Heck werden durchsichtig */
   schnitt: boolean;
   /** Ebene „Karosserie“ ein oder aus */
   sichtbar?: boolean;
+  /** Deckkraft des Fahrerhauses (durchsichtig, sobald Leitungen nach vorne laufen) */
+  hausOpaz?: number;
   rollt: React.RefObject<Group | null>;
 }) {
   const { L, B, H, wand: w, dach: d, heck, boden } = m;
   const yU = -(boden - FREI), yD = H + d, x1 = L + heck;
   const voll = sichtbar ? 1 : 0, glas = sichtbar ? (schnitt ? 0.07 : 1) : 0, kantenGlas = sichtbar ? (schnitt ? 0.45 : 1) : 0;
-  const front = FRONTEN[m.front];
+  const front = FRONTEN[m.front], vorn = voll * hausOpaz;
   const haus = useMemo(() => {
     const [i, j] = front.scheibe, a = front.p[i], b = front.p[j];
     const n = 0.012, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), nx = -dy / len * n, ny = dx / len * n;
@@ -91,18 +93,18 @@ export function Karosserie({ m, schnitt, sichtbar = true, rollt }: {
 
       {/* Fahrerhaus: Seitenprofil quer über die Breite gezogen */}
       <Weich pos={[-m.vorn, yU, -w]} skal={hausSkal}>
-        <mesh geometry={haus.koerper} raycast={NIE}><Stoff farbe={FARBE.karosserie} opaz={voll} /></mesh>
-        <mesh geometry={haus.scheibe} position={[0, 0, 0.08]} raycast={NIE}><Stoff farbe={FARBE.glas} opaz={voll} rauh={0.3} /></mesh>
-        <mesh geometry={haus.fenster} position={[0, 0, -0.004]} raycast={NIE}><Stoff farbe={FARBE.glas} opaz={voll} rauh={0.3} /></mesh>
-        <mesh geometry={haus.fenster} position={[0, 0, 0.998]} raycast={NIE}><Stoff farbe={FARBE.glas} opaz={voll} rauh={0.3} /></mesh>
+        <mesh geometry={haus.koerper} raycast={NIE}><Stoff farbe={FARBE.karosserie} opaz={vorn} /></mesh>
+        <mesh geometry={haus.scheibe} position={[0, 0, 0.08]} raycast={NIE}><Stoff farbe={FARBE.glas} opaz={vorn} rauh={0.3} /></mesh>
+        <mesh geometry={haus.fenster} position={[0, 0, -0.004]} raycast={NIE}><Stoff farbe={FARBE.glas} opaz={vorn} rauh={0.3} /></mesh>
+        <mesh geometry={haus.fenster} position={[0, 0, 0.998]} raycast={NIE}><Stoff farbe={FARBE.glas} opaz={vorn} rauh={0.3} /></mesh>
         {/* Stoßstange, Lufteinlass (neutral), Scheinwerfer, Spiegel */}
-        <mesh position={[0.012, 0.12, 0.5]} scale={[0.05, 0.16, 1.01]} raycast={NIE}><boxGeometry /><Stoff farbe={FARBE.unterbau} opaz={voll} /></mesh>
-        <mesh position={[0.004, 0.26, 0.5]} scale={[0.012, 0.07, 0.46]} raycast={NIE}><boxGeometry /><Stoff farbe={FARBE.unterbau} opaz={voll} /></mesh>
+        <mesh position={[0.012, 0.12, 0.5]} scale={[0.05, 0.16, 1.01]} raycast={NIE}><boxGeometry /><Stoff farbe={FARBE.unterbau} opaz={vorn} /></mesh>
+        <mesh position={[0.004, 0.26, 0.5]} scale={[0.012, 0.07, 0.46]} raycast={NIE}><boxGeometry /><Stoff farbe={FARBE.unterbau} opaz={vorn} /></mesh>
         {[0.13, 0.87].map((z) => (
-          <mesh key={z} position={[0.012, (front.licht[0] + front.licht[1]) / 2, z]} scale={[0.03, front.licht[1] - front.licht[0], 0.17]} raycast={NIE}><boxGeometry /><Stoff farbe="#fff7d6" opaz={voll} leucht={0.5} leuchtFarbe="#fde58b" /></mesh>
+          <mesh key={z} position={[0.012, (front.licht[0] + front.licht[1]) / 2, z]} scale={[0.03, front.licht[1] - front.licht[0], 0.17]} raycast={NIE}><boxGeometry /><Stoff farbe="#fff7d6" opaz={vorn} leucht={0.5} leuchtFarbe="#fde58b" /></mesh>
         ))}
         {[-0.035, 1.035].map((z) => (
-          <mesh key={z} position={[front.p[front.scheibe[0]][0] + 0.07, front.p[front.scheibe[0]][1] + 0.1, z]} scale={[0.035, 0.09, 0.07]} raycast={NIE}><boxGeometry /><Stoff farbe={FARBE.unterbau} opaz={voll} /></mesh>
+          <mesh key={z} position={[front.p[front.scheibe[0]][0] + 0.07, front.p[front.scheibe[0]][1] + 0.1, z]} scale={[0.035, 0.09, 0.07]} raycast={NIE}><boxGeometry /><Stoff farbe={FARBE.unterbau} opaz={vorn} /></mesh>
         ))}
       </Weich>
       {/* Übergang zum höheren Dach */}

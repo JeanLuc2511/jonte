@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CONFIG, TIERS } from "@/lib/energie/daten";
 import { fmt1, type Ergebnis as Rechnung, type PlanerZustand, type StufeId, type Teil } from "@/lib/energie/kern";
 import { de, dur, eur, planCode, powerPick, tage, type ErgebnisDaten } from "@/lib/energie/planer";
@@ -172,8 +172,7 @@ function PowerKarte({ st, aendere, d }: Pick<Props, "st" | "aendere" | "d">) {
 }
 
 function TeilZeile({ c, alt, budget, aktiv, onKlick }: { c: Teil; alt?: Teil; budget: boolean; aktiv: boolean; onKlick: () => void }) {
-  const w = WHY[c.id], ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (aktiv) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [aktiv]);
+  const w = WHY[c.id];
   const marken: string[] = [];
   if (budget) {
     if (c.later && c.buy) marken.push("Später nachrüsten");
@@ -181,7 +180,7 @@ function TeilZeile({ c, alt, budget, aktiv, onKlick }: { c: Teil; alt?: Teil; bu
   }
   const leise = !(c.buy && !c.later);
   return (
-    <div ref={ref} className={`flex gap-4 border-t border-line px-3 py-4 ${aktiv ? "bg-surface-strong outline outline-2 -outline-offset-2 outline-[var(--purple-500)]" : ""} ${leise ? "opacity-70" : ""}`}>
+    <div id={`ep-teil-${c.id}`} className={`flex scroll-mt-40 gap-4 border-t border-line px-3 py-4 ${aktiv ? "bg-surface-strong outline outline-2 -outline-offset-2 outline-[var(--purple-500)]" : ""} ${leise ? "opacity-70" : ""}`}>
       <button type="button" onClick={onKlick} className="flex h-11 w-11 flex-none items-center justify-center border border-line text-display hover:bg-surface-strong" aria-label={`${c.n} im Modell zeigen`} aria-pressed={aktiv}>
         <TeilIcon id={c.id} />
       </button>
@@ -208,9 +207,7 @@ export function Ergebnis({ st, aendere, tier, setTier, gehe, neu, d, auswahl, on
   const { r, r0, fr, comps, comps0, wList, total, wTotal, eTotal, W, W0 } = d;
   const [msg, setMsg] = useState<Record<string, string>>({});
   const [link, setLink] = useState("");
-  const kabelRef = useRef<HTMLTableSectionElement>(null);
   const kabelIndex = auswahl?.art === "kabel" ? auswahl.index : -1;
-  useEffect(() => { if (kabelIndex >= 0) kabelRef.current?.children[kabelIndex]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [kabelIndex]);
   const T = TIERS.find((t) => t.id === tier)!;
   const maxBar = Math.max(r.dailyWh, r.solarWh, r.boostWh, r.ext ? r.ext.whDay : 0, 1);
   const bars: [string, number, string][] = [["Verbrauch pro Tag", r.dailyWh, "var(--sand-300)"], [`Solar ${r.trip.im}`, r.solarWh, "var(--yellow-400)"],
@@ -332,11 +329,11 @@ export function Ergebnis({ st, aendere, tier, setTier, gehe, neu, d, auswahl, on
         <div className="overflow-x-auto">
           <table className="w-full min-w-[34rem] text-left text-[15px]">
             <thead className="label text-muted"><tr><th className="py-2 pr-3">Strecke</th><th className="py-2 pr-3 text-right">Länge</th><th className="py-2 pr-3 text-right">Querschnitt</th><th className="py-2 text-right">Sicherung</th></tr></thead>
-            <tbody ref={kabelRef}>
+            <tbody>
               {r.cables.map((k, i) => (
-                <tr key={i} tabIndex={0} aria-selected={kabelIndex === i} onClick={() => onAuswahl(kabelIndex === i ? null : { art: "kabel", index: i })}
+                <tr key={i} id={`ep-kabel-${i}`} tabIndex={0} aria-selected={kabelIndex === i} onClick={() => onAuswahl(kabelIndex === i ? null : { art: "kabel", index: i })}
                   onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onAuswahl(kabelIndex === i ? null : { art: "kabel", index: i }); } }}
-                  className={`cursor-pointer border-t border-line hover:bg-surface ${kabelIndex === i ? "bg-surface-strong outline outline-2 -outline-offset-2 outline-[var(--purple-500)]" : ""}`}>
+                  className={`scroll-mt-40 cursor-pointer border-t border-line hover:bg-surface ${kabelIndex === i ? "bg-surface-strong outline outline-2 -outline-offset-2 outline-[var(--purple-500)]" : ""}`}>
                   <td className="py-3 pr-3 pl-2">{k.n}</td><td className="py-3 pr-3 text-right whitespace-nowrap">ca. {de(k.L, 1)} m</td>
                   <td className="py-3 pr-3 text-right font-semibold whitespace-nowrap">{k.A ? de(k.A, 2) + " mm²" : "prüfen"}</td>
                   <td className="py-3 pr-2 text-right whitespace-nowrap">{k.fuse ? de(k.fuse, 1) + " A " + (k.fuseType || "") : k.solar ? "keine nötig" : "–"}</td>

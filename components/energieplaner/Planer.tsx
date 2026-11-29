@@ -68,7 +68,7 @@ export function Planer({ start }: { start?: { fahrzeug?: string } }) {
   };
 
   const Schritt = SCHRITTE[step];
-  const buehne = <Modell st={ergebnis?.sv ?? st} r={ergebnis?.r ?? r} schritt={step} />;
+  const buehne = <Modell st={ergebnis?.sv ?? st} r={ergebnis?.r ?? r} schritt={step} auswahl={auswahl} onAuswahl={setAuswahl} />;
 
   return (
     <section className="seite scroll-mt-28 py-8 lg:py-12" ref={oben}>

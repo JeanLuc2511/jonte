@@ -29,8 +29,10 @@ export function Kamera({ m, ansicht, technikX }: { m: Masse; ansicht: number; te
     const a = ANSICHTEN[ansicht] ?? ANSICHTEN[0], lang = gesamtLaenge(m);
     const mitteX = a.technik && technikX != null ? technikX * m.L * 0.6 + (m.L + m.heck - m.vorn) / 2 * 0.4 : (m.L + m.heck - m.vorn) / 2;
     const blick: [number, number, number] = [mitteX, m.boden + m.H * 0.4, m.B / 2];
-    const tanV = Math.tan((kamera.fov * Math.PI) / 360), tanH = tanV * seiten;
-    const abstand = a.f * Math.max((lang * 0.68) / tanH, ((m.H + m.boden) * 0.9) / tanV);
+    // Abstand so, dass die Hüllkugel des Wagens ins schmalere Blickfeld passt
+    const halbV = (kamera.fov * Math.PI) / 360, halbH = Math.atan(Math.tan(halbV) * seiten);
+    const radius = 0.5 * Math.hypot(lang, m.B + 0.4, m.H + m.boden) * 0.9;
+    const abstand = (a.f * radius) / Math.sin(Math.min(halbV, halbH));
     const n = Math.hypot(...a.r);
     return { blick, pos: [blick[0] + (a.r[0] / n) * abstand, blick[1] + (a.r[1] / n) * abstand, blick[2] + (a.r[2] / n) * abstand] as [number, number, number] };
   }, [m, ansicht, technikX, seiten, kamera.fov]);

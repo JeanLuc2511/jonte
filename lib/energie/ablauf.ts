@@ -31,3 +31,10 @@ export const anteil = (t: number, start: number, dauer: number) => (dauer <= 0 ?
 /** Startzeit des k-ten von n Elementen, gleichmäßig über [von, bis − dauer] verteilt. */
 export const staffel = (von: number, bis: number, k: number, n: number, dauer: number) => von + (n <= 1 ? 0 : (Math.max(0, bis - von - dauer) * k) / (n - 1));
 export const weich = (x: number) => { const k = klemme(x); return k * k * (3 - 2 * k); };
+
+/** Ebenen, die sich im Modell ein- und ausblenden lassen. */
+export interface Ebenen { karosserie: boolean; moebel: boolean; v12: boolean; v24: boolean; v230: boolean; solar: boolean; wasser: boolean }
+export const ALLE_EBENEN: Ebenen = { karosserie: true, moebel: true, v12: true, v24: true, v230: true, solar: true, wasser: true };
+export const EBENEN_NAMEN: [keyof Ebenen, string][] = [
+  ["karosserie", "Karosserie"], ["moebel", "Möbel"], ["v12", "12 V"], ["v24", "24 V"], ["v230", "230 V"], ["solar", "Solar"], ["wasser", "Wasser"],
+];
