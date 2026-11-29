@@ -68,6 +68,7 @@ export function Garage() {
               </dl>
               <p className="mt-4 border-t border-line pt-3 text-[15px]"><span className="text-muted">Ausbaustand:</span> {STAND[f.ausbaustand]}</p>
               <div className="mt-auto flex flex-wrap gap-x-6 pt-3">
+                <Link href={`/energieplaner?fahrzeug=${f.typ}&laenge=${f.laengeM}`} className="btn btn-ghost">Strom planen</Link>
                 {f.typ !== "anderes" && <Link href={`/shop?fahrzeug=${f.typ}`} className="btn btn-ghost">Teile für {fahrzeugName(f.typ)}</Link>}
                 <button type="button" className="btn btn-ghost !text-muted" onClick={() => { if (window.confirm(`${f.spitzname} und das zugehörige Projekt wirklich entfernen?`)) fahrzeugEntfernen(f.id); }}>Entfernen</button>
               </div>

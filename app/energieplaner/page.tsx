@@ -16,7 +16,7 @@ export default async function EnergieplanerSeite({
       <Seitenkopf eyebrow="Energieplaner" titel="Strom im Van. Einmal sauber durchgeplant.">
         <p>Sieben Schritte, dann weißt du, welche Batterie, wie viel Solar und welche Kabel du brauchst. Ohne Konto, ohne Ausmessen. <Beispiel>Richtwerte und Beispielpreise</Beispiel></p>
       </Seitenkopf>
-      <Planer start={{ fahrzeug: q.fahrzeug }} />
+      <Planer start={{ fahrzeug: q.fahrzeug, laenge: q.laenge ? Number(q.laenge) : undefined }} />
     </>
   );
 }

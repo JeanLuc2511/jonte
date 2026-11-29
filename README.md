@@ -24,6 +24,7 @@ npm run lint && npm run build
 ```
 
 Technik: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Keine Datenbank, kein Login.
+Der Energieplaner nutzt dazu three.js mit @react-three/fiber und @react-three/drei.
 
 ## Seiten
 
@@ -37,6 +38,7 @@ Technik: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Keine Da
 | `/buchen` | Buchung als Gast: Werkstattbucht (tage- oder stundenweise), Workshop, Beratung, Gasprüfung |
 | `/warteliste` | Warteliste im Typeform-Stil mit Kontaktdaten und Einwilligung |
 | `/faq`, `/kontakt`, `/rechtliches/[slug]` | FAQ, Anfahrt/Kontakt, fünf Rechtsseiten als Platzhalter |
+| `/energieplaner` | Energieplaner: Strom und Wasser in sieben Schritten planen, mit 3D-Modell des eigenen Ausbaus |
 | `/mein-camp` | Mitgliederbereich: Übersicht mit Neuigkeiten, Terminen und „Ich komm nicht weiter“-Knopf |
 | `/mein-camp/garage` | Meine Garage: Fahrzeuge anlegen über Fahrzeugschein-Foto, HSN/TSN oder von Hand |
 | `/mein-camp/projekt` | Projekt-Planer: Phasen, Checkliste, Stückliste → Warenkorb, Budget mit Beleg-Foto, Bautagebuch, Privat-Knopf |
@@ -257,6 +259,29 @@ Gleiche Form wie oben, `akteur.rolle` ist `admin`. Zusätzliche Webhooks: `N8N_W
 Die App nutzt später dieselben Datentypen (`lib/types.ts`), Rechte (`lib/rechte.ts`) und Endpunkte wie die Website:
 Shopify für den Shop, das Backend für Buchungen, Konten und alles aus „Mein Camp“.
 
+## Energieplaner mit 3D-Modell
+
+Plan und Entscheidungen: `docs/04-energieplaner-3d.md`. Sebs Prototyp liegt unverändert in `docs/prototyp/`.
+
+Im Browser: <http://localhost:3000/energieplaner>. Sieben Schritte durchklicken, im Ergebnis „Aufbau abspielen“.
+Aus `/mein-camp/garage` führt „Strom planen“ mit vorbelegtem Fahrzeug hinein. Mit `?dev=1` zeigt das Kabel-Schild
+zusätzlich den 3D-Weg.
+
+| Baustein | Datei | Aufgabe |
+| --- | --- | --- |
+| Rechenkern | `lib/energie/kern.ts`, `daten.ts` | Port von Sebs Kern (`CC`), gleiche Zahlen. Erweiterung: `von`/`nach` je Kabelstrecke, Iveco Daily |
+| Vergleich | `scripts/energie-vergleich.mjs` | `npm run energie:vergleich` rechnet 8 Konfigurationen durch alten und neuen Kern. Nach jeder Änderung am Kern laufen lassen |
+| Planer-Logik | `lib/energie/planer.ts`, `planer-daten.ts` | Pflichtangaben, Platzierung mit Abstandsprüfung, Ergebnis, Plan-Link, Texte |
+| Maßtabelle | `lib/daten/energie-fahrzeuge.ts` | Maße je Fahrzeug und Länge, jeder Wert mit Quelle und `geprueft` |
+| Geometrie | `lib/energie/geometrie.ts`, `kabelwege.ts` | Modellmaße, Möbelkästen, Technik, Verbraucher, Solar, Kabelkanäle, Routing, Wasser |
+| Ablauf | `lib/energie/ablauf.ts` | Zeitleiste der Szenen, Ebenen |
+| Oberfläche | `components/energieplaner/` | `Planer.tsx`, `schritte/`, `Ergebnis.tsx`, `Modell.tsx` (3D oder 2D-Rückfall) |
+| 3D | `components/energieplaner/3d/` | `Buehne`, `Karosserie`, `Innenausbau`, `Technik`, `Solar`, `Kabel`, `Fluss`, `Wasser`, `Kamera` |
+
+Das Modell rechnet nichts Eigenes. Es zeigt, was der Rechenkern ausgibt. Die Karosserie entsteht komplett aus der
+Maßtabelle, es gibt keine fremden 3D-Modelle, Fotos oder Logos. Ohne WebGL oder bei reduzierter Bewegung zeigt die
+Bühne den 2D-Grundriss. Produkte, Preise und Angebotsknöpfe sind Platzhalter.
+
 ## Design
 
 Grundlage ist das Designsystem „Camp & Camper“. Die Tokens stehen in `app/globals.css`:
@@ -278,5 +303,6 @@ GitHub → Vercel: Jeder Push erzeugt eine Vorschau, der Hauptzweig geht live. D
 - Echter Hallengrundriss, Preise, Werkzeugbestand
 - `robots` in `app/layout.tsx` freigeben
 - Abo-Preis, Werkzeugpauschale, Rabatt und Buchungsfenster in `lib/daten/abo.ts` (im Plan noch offen)
+- Energieplaner: Maße mit `geprueft: false` nachmessen, Produkte und Preise aus dem Fachshop, Anfrage-Strecke über n8n
 - Echte Anmeldung: Bisher gibt es kein Login, Mitgliederbereich und Cockpit sind eine Demo im Browser.
   Vor dem Start muss `/cockpit` serverseitig geschützt werden – der Schalter „Als Seb ansehen“ ist kein Schutz.

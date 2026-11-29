@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ENERGIE_FAHRZEUGE } from "@/lib/daten/energie-fahrzeuge";
 import { VEHICLES } from "@/lib/energie/daten";
 import { defaultRoof, startZustand, type PlanerZustand, type StufeId } from "@/lib/energie/kern";
 import { mitPlatz, offen, planAusCode, platzVorschlag, rechneErgebnis, vorschau } from "@/lib/energie/planer";
@@ -17,14 +18,23 @@ import type { Auswahl } from "./teile";
 
 const SCHRITTE = [SchrittFahrzeug, SchrittAufbau, SchrittPlatzierung, SchrittReise, SchrittBestand, SchrittGeraete];
 
-/** Startzustand, optional mit vorbelegtem Fahrzeug (Einstieg aus „Meine Garage“). */
-function anfang(fahrzeug?: string): PlanerZustand {
-  const st = startZustand(), v = VEHICLES.find((x) => x.id === fahrzeug);
-  return v ? { ...st, vehicle: v.id, roof: defaultRoof(v.fam) } : st;
+/** Fahrzeugtypen der Garage → Fahrzeuge des Planers (Crafter und Sprinter teilen sich einen Eintrag). */
+const AUS_GARAGE: Record<string, string> = { sprinter: "sprinter", crafter: "sprinter", ducato: "ducato", transit: "transit", daily: "daily", anderes: "anderes" };
+
+/** Startzustand, optional mit vorbelegtem Fahrzeug (Einstieg aus „Meine Garage“). Die Länge wählt die nächste Variante. */
+function anfang(start?: { fahrzeug?: string; laenge?: number }): PlanerZustand {
+  const st = startZustand(), v = VEHICLES.find((x) => x.id === (AUS_GARAGE[start?.fahrzeug ?? ""] ?? start?.fahrzeug));
+  if (!v) return st;
+  let variant: string | null = null;
+  if (start?.laenge && isFinite(start.laenge)) {
+    const naechste = ENERGIE_FAHRZEUGE.filter((f) => f.id === v.id).map((f) => ({ id: f.variante, d: Math.abs(f.laengeAussen.m - start.laenge!) })).sort((a, b) => a.d - b.d)[0];
+    if (naechste && naechste.d <= 0.45) variant = naechste.id;
+  }
+  return { ...st, vehicle: v.id, variant, roof: defaultRoof(v.fam) };
 }
 
-export function Planer({ start }: { start?: { fahrzeug?: string } }) {
-  const [st, setSt] = useState<PlanerZustand>(() => anfang(start?.fahrzeug));
+export function Planer({ start }: { start?: { fahrzeug?: string; laenge?: number } }) {
+  const [st, setSt] = useState<PlanerZustand>(() => anfang(start));
   const [step, setStep] = useState(0);
   const [maxStep, setMaxStep] = useState(0);
   const [tier, setTier] = useState<StufeId>("m");
@@ -85,9 +95,8 @@ export function Planer({ start }: { start?: { fahrzeug?: string } }) {
 
       {step < 6 ? (
         <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-8">
-          <div className="lg:order-2">
-            <div className="h-[300px] sm:h-[380px] lg:sticky lg:top-32 lg:h-[min(640px,calc(100vh-10rem))]">{buehne}</div>
-          </div>
+          {/* Die Bühne bleibt beim Ausfüllen im Blick: am Handy klebt sie unter der Kopfzeile, am Laptop rechts */}
+          <div className="sticky top-[108px] z-20 -mx-5 h-[34vh] min-h-[220px] bg-dunkel sm:mx-0 sm:h-[360px] lg:top-32 lg:order-2 lg:h-[min(640px,calc(100vh-10rem))] lg:self-start">{buehne}</div>
           <div className="buehne einblenden p-5 sm:p-8 lg:order-1" key={step}>
             <Schritt st={st} aendere={setSt} r={r} tier={tier} />
             <p role="status" className="mt-8 min-h-6 text-[15px] font-semibold">{fehlt.length ? "Noch offen: " + fehlt.join(", ") : ""}</p>

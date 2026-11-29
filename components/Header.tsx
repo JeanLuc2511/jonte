@@ -33,7 +33,7 @@ export function Header() {
       <div className="seite flex h-[68px] items-center justify-between gap-4">
         <Logo />
         {!schlicht && (
-          <nav aria-label="Hauptnavigation" className="hidden items-center gap-7 lg:flex">
+          <nav aria-label="Hauptnavigation" className="hidden items-center gap-7 xl:flex">
             {NAVIGATION.map((n) => {
               const aktiv = pfad.startsWith(n.href);
               return (
@@ -77,7 +77,7 @@ export function Header() {
               </Link>
               <Link href="/buchen" className="btn btn-primary btn-klein max-sm:hidden">Buchen</Link>
               <button
-                type="button" className="flex h-11 w-11 items-center justify-center text-ink lg:hidden"
+                type="button" className="flex h-11 w-11 items-center justify-center text-ink xl:hidden"
                 aria-expanded={offen} aria-controls="mobil-menue"
                 aria-label={offen ? "Menü schließen" : "Menü öffnen"}
                 onClick={() => setOffenAuf(offen ? null : pfad)}
@@ -89,7 +89,7 @@ export function Header() {
         </div>
       </div>
       {offen && (
-        <div id="mobil-menue" className="absolute inset-x-0 top-full h-[calc(100dvh-100%)] overflow-y-auto border-t border-line bg-dunkel lg:hidden">
+        <div id="mobil-menue" className="absolute inset-x-0 top-full h-[calc(100dvh-100%)] overflow-y-auto border-t border-line bg-dunkel xl:hidden">
           <nav aria-label="Hauptnavigation mobil" className="seite flex flex-col py-6">
             {NAVIGATION.map((n) => (
               <Link

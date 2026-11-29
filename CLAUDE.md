@@ -7,6 +7,7 @@ Beispieldaten, gebaut als Fundament für den echten Auftritt. Überblick und And
 
 - `npm run dev` – Entwicklung
 - `npm run lint` und `npm run build` – müssen vor jedem Push fehlerfrei laufen
+- `npm run energie:vergleich` – nach jeder Änderung an `lib/energie/kern.ts` oder `daten.ts`: alter und neuer Rechenkern müssen gleich rechnen
 
 ## Aufbau
 
@@ -21,6 +22,9 @@ Beispieldaten, gebaut als Fundament für den echten Auftritt. Überblick und And
 - `app/cockpit/`, `components/cockpit/` – Sebs Verwaltungsbereich; Plan in `docs/03-verwaltung.md`
 - `lib/camp/store.ts` – gemeinsamer Camp-Zustand (Halle, Buchungen, Workshops, Preise, Inhalte, Medien);
   `lib/camp/auswertung.ts` – Kennzahlen als reine Funktionen; `lib/services/cockpit.ts` – alle Admin-Aktionen
+- `app/energieplaner/`, `components/energieplaner/` – Energieplaner mit 3D-Modell; Plan und Entscheidungen in
+  `docs/04-energieplaner-3d.md`. `lib/energie/` – Rechenkern (`kern.ts`, `daten.ts`), Geometrie, Kabelwege, Ablauf.
+  `lib/daten/energie-fahrzeuge.ts` – Maßtabelle mit Quelle und `geprueft` je Wert
 - `components/live/` – Teile der Website, die den Camp-Zustand live anzeigen (`<T k="…" />` für Texte)
 
 ## Regeln
@@ -43,6 +47,12 @@ Beispieldaten, gebaut als Fundament für den echten Auftritt. Überblick und And
 - KI-Abfragen (Bildanalyse) brauchen pro Anfrage die PIN aus `KI_PIN`; Prüfung nur serverseitig in
   `lib/server/freigabe.ts`. Die PIN nie in Code, Tests, README oder Commits schreiben und nie im Browser speichern.
   Neue KI-Routen müssen `pruefeFreigabe()` aufrufen, bevor sie einen Webhook ansprechen.
+
+- Energieplaner: Werte des Rechenkerns nie ändern, nur ergänzen. Das 3D-Modell rechnet nichts Eigenes, es zeigt `compute`.
+  3D-Bausteine bekommen nur `(st, r, szene, fortschritt)`. Keine fremden 3D-Modelle, Fotos, Baupläne oder Herstellerlogos:
+  Maße abtippen, Quelle in `QUELLEN` notieren, Unsicheres mit `geprueft: false`. Unter 60.000 Dreiecke pro Szene.
+  Kabeltabelle und Kabel-Schild tragen den Hinweis „Richtwerte, Einbau von einer Fachkraft prüfen lassen“.
+  Gas und 230 V nie als Selbstbau-Anleitung zeigen.
 
 ## Sprache und Ton
 

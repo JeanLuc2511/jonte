@@ -189,3 +189,84 @@ mit geprueft: false. Keine fremden Modelle oder Bilder einbinden. Am Ende müsse
 npm run lint und npm run build fehlerfrei laufen. Fasse zum Schluss zusammen, welche Maße
 noch ungeprüft sind.
 ```
+
+## Entscheidungen
+
+Stand: 29.11.2026, nach der Umsetzung von Phase 0 bis 6. Alles hier wurde ohne Rückfrage entschieden und lässt sich ändern.
+
+### Rechenkern und Vergleich
+
+1. **Der Rechenkern steht im ersten `<script>` des Prototyps**, nicht im zweiten. Portiert wurde das Objekt `CC` von dort.
+   Das zweite Skript ist die Oberfläche.
+2. **Datentabellen sind automatisch aus dem Prototyp übernommen**, die Rechenlogik von Hand. `npm run energie:vergleich`
+   lädt den alten Kern direkt aus `docs/prototyp/energieplaner.html` und rechnet 8 Konfigurationen durch beide Kerne
+   (`compute`, `waterModel`, `plan` in drei Stufen, `minTotal`, `fit` mit Budget und als Katalog) plus alle Datentabellen:
+   80 Vergleiche, 0 Abweichungen.
+3. **Erweiterungen des Kerns, nur zusätzlich:** Jede Kabelstrecke trägt `von` und `nach`
+   (`batterie`, `sammelschiene`, `wechselrichter`, `starterbatterie`, `booster`, `solar`, `mppt`, `extern`, `mppt2`, `wandler`,
+   `verteiler`, `geraet:<id>`). Der Iveco Daily hängt als zusätzliches Fahrzeug hinten an `VEHICLES`. Das Vergleichsskript
+   erlaubt genau diese beiden Abweichungen.
+4. **Iveco Daily im Kern:** Der Prototyp kennt ihn nicht, die Garage der Website schon. Varianten L2/L3/L4 mit
+   `lint` 3,1 / 3,5 / 4,7 m aus den Laderaumlängen des Herstellers, `off` (Abstand zur Starterbatterie) 1,5 m geschätzt.
+5. **Der Kern rechnet weiter mit `lint`.** Die Maßtabelle steuert nur das Bild. Die Werte liegen teils auseinander:
+   Transit L2 3,0 gegen 3,083 m, L3 3,7 gegen 3,533 m, L4 4,2 gegen 4,256 m. Seb entscheidet, ob `lint` angeglichen wird.
+
+### Planer
+
+6. **Nicht übernommen:** der achte Bildschirm „Reiseprofil durchrechnen“ (14-Tage-Simulation mit Lösungsvorschlägen),
+   der E-Mail-Versand des Plans und der Rückruf-Kasten. Alle sieben Schritte, Budget-Anpassung, Dusch-Vergleich,
+   Powerstation-Vergleich, Annahmen und Plan-Link sind drin. Die Angebotsknöpfe zeigen nur einen Demo-Hinweis.
+7. **Keine Fotos:** Die eingebetteten Fahrzeugfotos des Prototyps sind durch Linienzeichnungen ersetzt.
+8. **Design:** Schritte 1 bis 6 auf der gelben Bühne, Ergebnis auf Dunkel. „Bucht“ heißt überall Werkstattbucht.
+   Der Text zum Selbsteinbau sagt, dass Werkzeug nur für Mitglieder inklusive ist.
+9. **Der Planer steht offen auf der Website**, ohne Konto, mit eigenem Punkt in der Navigation. Mit sieben Punkten
+   passt die Navigation erst ab 1280 px in eine Zeile, darunter gilt das Menü.
+10. **Einstieg aus der Garage:** `/energieplaner?fahrzeug=…&laenge=…`. Crafter und Sprinter teilen sich einen Eintrag.
+    Aus der Länge wird die nächste Variante gewählt, wenn sie höchstens 0,45 m abweicht.
+
+### Maße
+
+11. **`geprueft: true` heißt:** Der Wert steht in einer Unterlage des Herstellers. Abgetippt per Recherche aus den in
+    `QUELLEN` genannten Dokumenten, nicht nachgemessen. Alles andere (Sekundärquelle, abgeleitet, geschätzt) ist `false`.
+12. **Dächer, die es ab Werk nicht gibt,** bekommen Schätzwerte und `nichtAbWerk` (Transit H1 und Superhochdach,
+    Transit L4 mit H2). Die Auswahl im Planer bleibt wie im Prototyp.
+13. **Stellvertreter:** Sprinter/Crafter nutzt die Maße des VW Crafter (Normal-, Hoch-, Superhochdach als H1, H2, H3;
+    „Superhochdach“ zeigt dieselben Werte wie H3). Kleiner Kastenwagen = Ford Transit Custom. VW Bus = T6.1.
+14. **Ducato:** Das gefundene Datenblatt ist von 2011 (Typ 250). Alle Werte gelten deshalb als ungeprüft.
+15. **„Anderes Fahrzeug“** hat keine Tabellenzeile. Der Wagen entsteht aus `lint` und Schätzwerten je Dachart.
+
+### 3D-Modell
+
+16. **Möbelhöhen:** Küche 0,90 m, Oberschrank ab 1,48 m (nur ab 1,80 m Innenhöhe), Sitzbank 0,45 m, Bad volle Höhe.
+    Bett: Bus 0,65 m, Heckbett 1,00 m, Hubbett über der Durchlade 1,25 m, Bett vorne 0,65 m. Eine Sitzzone über die
+    ganze Breite wird zur Dinette mit Tisch.
+17. **Radkästen:** Möbel am Boden umschließen den Radkasten. Das Technikfach sitzt darauf, wenn es darüber liegt.
+18. **Technikfach:** Grundfläche aus der Zone, entlang der Länge auf `techPos` geschoben. Mit Platzierung folgt es
+    quer dem gesetzten Punkt, die Höhe kommt aus „Unterflur / Innen unten / Innen oben“.
+19. **Sichtbarkeit:** Ab der Platzierung werden Möbel halb durchsichtig, ab der Technik-Szene auch das Fahrerhaus.
+    Sonst sähe man Technik und Leitungen nicht.
+20. **Leitungen:** Plus und Minus als ein Strang. Radius 6 mm + 2,8 mm × Wurzel aus dem Querschnitt. Farben: 12 V gelb,
+    24 V orange, 230 V rot, Solar grün, Wasser blau, Auswahl lila. Verbraucher gehen vom Sicherungsverteiler ab.
+21. **230 V** ist nur eine Prinzip-Leitung vom Wechselrichter zu einer Steckdose. Sie steht nicht in der Kabeltabelle
+    und wird nicht ausgelegt. Das Schild sagt: gehört in Fachhand.
+22. **Kontrolle der Länge:** Im Entwickler-Modus (`?dev=1`) steht der 3D-Weg im Kabel-Schild. Verglichen wird
+    3D-Weg × 1,2 (Reserve wie im Kern) mit der gerechneten Länge. Abweichungen über 25 % sind normal, weil der Kern
+    nur entlang der Fahrzeuglänge rechnet. Die Rechnung bleibt maßgeblich.
+23. **Zeitleiste:** 26 Sekunden über zehn Szenen. Jeder Planer-Schritt zeigt den Stand am Ende seiner Szene.
+24. **Auswahl:** Liegen Leitungen im selben Kanal, trifft der Klick die vorderste. Die Seite springt nicht von selbst
+    zur Liste, dafür gibt es „In der Liste zeigen“. Auswahl aus der Liste holt das Modell ins Bild.
+25. **Bild speichern** enthält das Modell und eine Fußzeile, aber keine Schilder.
+26. **Reduzierte Bewegung:** Erst der 2D-Grundriss, mit Knopf „3D-Modell trotzdem laden“.
+27. **Am Handy** klebt die Bühne unter der Kopfzeile, damit man beim Antippen sieht, was sich ändert.
+
+### Leistung
+
+28. Gemessen im Entwickler-Modus: rund 16.000 bis 18.000 Dreiecke im vollen Ergebnis (Grenze 60.000).
+    Gerendert wird nur, solange die Bühne im Bild ist, mit höchstens 1,6-facher Pixeldichte.
+    Die Bildrate wurde nur mit Software-Rendering geprüft, nicht auf echten Geräten.
+
+### Noch offen
+
+- Transit in der Halle nachmessen: Radkästen, Schiebetür-Position, Fahrerhaushöhe, Raddurchmesser.
+- Ducato, Daily und Sprinter gegen aktuelle Hersteller-Unterlagen prüfen.
+- Die offenen Fragen weiter oben (Reihenfolge der Fahrzeuge, Plus und Minus getrennt, Planer nur mit Konto) bleiben.

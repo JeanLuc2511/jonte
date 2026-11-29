@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ALLE_EBENEN, DAUER, EBENEN_NAMEN, szeneBei, zeitFuerSchritt, type Ebenen } from "@/lib/energie/ablauf";
 import { ROOFS, VEHICLES } from "@/lib/energie/daten";
 import type { Ergebnis, PlanerZustand } from "@/lib/energie/kern";
@@ -21,6 +21,8 @@ function hatWebGL() {
   return webgl;
 }
 const nichts = () => () => {};
+const RUHIG = "(prefers-reduced-motion: reduce)";
+const ruhigAbo = (f: () => void) => { const mq = window.matchMedia(RUHIG); mq.addEventListener("change", f); return () => mq.removeEventListener("change", f); };
 
 const PUNKT: Record<keyof Ebenen, string> = { karosserie: "#efe9dc", moebel: "#c9a473", v12: "#fde58b", v24: "#f2994a", v230: "#e5484d", solar: "#4cc38a", wasser: "#4aa8ff" };
 const LEISTE = "pointer-events-auto flex min-h-11 items-center gap-2 border border-line bg-dunkel/90 px-3 font-condensed text-[14px] font-semibold uppercase tracking-[0.06em] text-ink hover:bg-[#33271a]";
@@ -35,6 +37,19 @@ export function Modell({ st, r, schritt, auswahl, onAuswahl }: {
   const [tempo, setTempo] = useState(1);
   const [ebenen, setEbenen] = useState<Ebenen>(ALLE_EBENEN);
   const [ebenenOffen, setEbenenOffen] = useState(false);
+  // Wer reduzierte Bewegung eingestellt hat, bekommt erst den ruhigen 2D-Grundriss
+  const ruhig = useSyncExternalStore(ruhigAbo, () => window.matchMedia(RUHIG).matches, () => false);
+  const [trotzdem, setTrotzdem] = useState(false);
+  // Rendern nur, solange die Bühne im Bild ist
+  const rahmen = useRef<HTMLDivElement>(null);
+  const [imBild, setImBild] = useState(true);
+  useEffect(() => {
+    const el = rahmen.current; if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setImBild(e.isIntersecting), { rootMargin: "80px" });
+    io.observe(el); return () => io.disconnect();
+  }, [kann3d, ruhig, trotzdem]);
+  const bild = useRef<(() => string) | null>(null);
+  const merkeBild = useCallback((hole: (() => string) | null) => { bild.current = hole; }, []);
 
   const imErgebnis = schritt === 6, aktiv = imErgebnis ? lauf : null, spielt = !!aktiv?.spielt;
   const zeit = aktiv ? aktiv.zeit : zeitFuerSchritt(schritt);
@@ -61,6 +76,31 @@ export function Modell({ st, r, schritt, auswahl, onAuswahl }: {
 
   if (kann3d === null) return <div className="raster h-full border border-line" />;
   if (!kann3d) return <Rueckfall2D st={st} r={r} hinweis="Dein Browser zeigt kein 3D. Du siehst den Grundriss, der Planer rechnet genauso." />;
+  if (ruhig && !trotzdem) {
+    return <Rueckfall2D st={st} r={r} hinweis={<>Du hast reduzierte Bewegung eingestellt, deshalb siehst du den ruhigen Grundriss. Der Planer rechnet genauso.{" "}
+      <button type="button" className="font-semibold text-accent underline underline-offset-4" onClick={() => setTrotzdem(true)}>3D-Modell trotzdem laden</button></>} />;
+  }
+
+  const speichern = () => {
+    const url = bild.current?.(); if (!url) return;
+    const foto = new Image();
+    foto.onload = () => {
+      const rand = Math.round(foto.height * 0.12), c = document.createElement("canvas"), x = c.getContext("2d"); if (!x) return;
+      c.width = foto.width; c.height = foto.height + rand;
+      x.fillStyle = "#1e1409"; x.fillRect(0, 0, c.width, c.height); x.drawImage(foto, 0, 0);
+      const schrift = getComputedStyle(document.body).fontFamily, links = Math.round(rand * 0.3);
+      x.fillStyle = "#fde58b"; x.font = `600 ${Math.round(rand * 0.3)}px ${schrift}`;
+      x.fillText(`Mein Energieplan · ${v ? v.n : ""}${vr ? " " + vr.n : ""}`, links, foto.height + rand * 0.42);
+      x.fillStyle = "#eed5c7"; x.font = `${Math.round(rand * 0.21)}px ${schrift}`;
+      x.fillText(`${r && st.trip ? `${r.batAh} Ah / ${r.U} V · ${r.wp} Wp Solar · ` : ""}Camp & Camper Energieplaner · Richtwerte, kein Installationsplan`, links, foto.height + rand * 0.78);
+      c.toBlob((blob) => {
+        if (!blob) return;
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "energieplan.png"; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }, "image/png");
+    };
+    foto.src = url;
+  };
 
   const zurListe = () => {
     if (!auswahl) return;
@@ -71,8 +111,8 @@ export function Modell({ st, r, schritt, auswahl, onAuswahl }: {
   };
 
   return (
-    <div className="relative h-full overflow-hidden border border-line">
-      <Buehne st={st} r={r} szene={schritt} fortschritt={zeit} ansicht={ansicht} leiste={!!aktiv} dev={dev} ebenen={ebenen} auswahl={auswahl} onAuswahl={onAuswahl} />
+    <div ref={rahmen} className="relative h-full overflow-hidden border border-line">
+      <Buehne st={st} r={r} szene={schritt} fortschritt={zeit} ansicht={ansicht} leiste={!!aktiv} dev={dev} ebenen={ebenen} laeuft={imBild} onBildgeber={merkeBild} auswahl={auswahl} onAuswahl={onAuswahl} />
 
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-3 sm:inset-x-4 sm:top-4">
         <div className="min-w-0">
@@ -114,16 +154,23 @@ export function Modell({ st, r, schritt, auswahl, onAuswahl }: {
                 className="h-11 min-w-[8rem] flex-1 accent-[var(--yellow-400)]" />
               <span className="w-24 text-center font-condensed text-[14px] font-semibold uppercase tracking-[0.06em] text-muted">{szeneBei(zeit).titel}</span>
               <button type="button" className={LEISTE} aria-label={`Tempo, aktuell ${tempo}-fach`} onClick={() => setTempo((t) => (t === 1 ? 2 : 1))}>{tempo}×</button>
+              <button type="button" className={`${LEISTE} max-sm:hidden`} onClick={speichern}>Bild speichern</button>
               <button type="button" className={LEISTE} onClick={() => setLauf(null)}>Fertig</button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" className="btn btn-primary btn-klein pointer-events-auto" onClick={() => { onAuswahl(null); setLauf({ zeit: 0, spielt: true }); }}>Aufbau abspielen</button>
-              <p className="text-[13px] text-muted max-sm:hidden">Tipp auf eine Leitung oder ein Bauteil. Ziehen dreht den Wagen.</p>
+              <button type="button" className={LEISTE} onClick={speichern}>Bild speichern</button>
+              <p className="text-[13px] text-muted max-md:hidden">Tipp auf eine Leitung oder ein Bauteil. Ziehen dreht den Wagen.</p>
             </div>
           )
         ) : (
-          v && <p className="text-[13px] text-muted">Ziehen zum Drehen, Scrollen oder zwei Finger zum Zoomen</p>
+          v && (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[13px] text-muted max-sm:hidden">Ziehen zum Drehen, Scrollen oder zwei Finger zum Zoomen</p>
+              {r && schritt >= 1 && <button type="button" className={`${LEISTE} ml-auto`} onClick={speichern}>Bild speichern</button>}
+            </div>
+          )
         )}
       </div>
     </div>

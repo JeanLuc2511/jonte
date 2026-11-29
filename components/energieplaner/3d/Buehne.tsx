@@ -1,7 +1,7 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import type { Group } from "three";
 import { ALLE_EBENEN, anteil, szene as szeneVon, weich, type Ebenen } from "@/lib/energie/ablauf";
 import { masseFuer, type Masse } from "@/lib/energie/geometrie";
@@ -33,12 +33,26 @@ export interface BuehneProps {
   /** Entwickler-Modus (?dev=1): Dreiecke zählen, Kabellängen vergleichen */
   dev?: boolean;
   ebenen?: Ebenen;
+  /** false hält das Rendern an (Bühne außerhalb des Bildschirms) */
+  laeuft?: boolean;
+  /** Liefert eine Funktion, die das aktuelle Bild als PNG-Daten-URL zurückgibt („Bild speichern“) */
+  onBildgeber?: (hole: (() => string) | null) => void;
   /** Auswahl, gekoppelt mit Stückliste und Kabeltabelle */
   auswahl?: Auswahl;
   onAuswahl?: (a: Auswahl) => void;
 }
 
 declare global { interface Window { __ccInfo?: Record<string, unknown> } }
+
+function Bildgeber({ melde }: { melde: (hole: (() => string) | null) => void }) {
+  const gl = useThree((s) => s.gl), szene = useThree((s) => s.scene), kamera = useThree((s) => s.camera);
+  useEffect(() => {
+    // direkt nach dem Rendern auslesen – so braucht die Bühne keinen dauerhaft gehaltenen Zeichenpuffer
+    melde(() => { gl.render(szene, kamera); return gl.domElement.toDataURL("image/png"); });
+    return () => melde(null);
+  }, [gl, szene, kamera, melde]);
+  return null;
+}
 
 function Zaehler() {
   useFrame(({ gl }) => { window.__ccInfo = { ...window.__ccInfo, dreiecke: gl.info.render.triangles, aufrufe: gl.info.render.calls }; });
@@ -102,15 +116,16 @@ function Wagen({ m, t, ansicht, leiste, r, st, ebenen, auswahl, onAuswahl, dev }
 /** 3D-Bühne. Bekommt nur (st, r, szene, fortschritt) und rechnet daraus das Bild: gleiche Eingabe, gleiches Bild. */
 const NICHTS = () => {};
 
-export default function Buehne({ st, r, szene, fortschritt, ansicht, leiste = false, dev, ebenen = ALLE_EBENEN, auswahl = null, onAuswahl = NICHTS }: BuehneProps) {
+export default function Buehne({ st, r, szene, fortschritt, ansicht, leiste = false, dev, ebenen = ALLE_EBENEN, laeuft = true, onBildgeber, auswahl = null, onAuswahl = NICHTS }: BuehneProps) {
   const { vehicle, variant, roof } = st;
   const m = useMemo(() => masseFuer({ vehicle, variant, roof }), [vehicle, variant, roof]);
   return (
-    <Canvas onPointerMissed={() => onAuswahl(null)} dpr={[1, 1.75]} camera={{ fov: 32, near: 0.2, far: 90, position: [-7, 3.4, 7] }} gl={{ antialias: true, powerPreference: "high-performance" }}>
+    <Canvas frameloop={laeuft ? "always" : "never"} onPointerMissed={() => onAuswahl(null)} dpr={[1, 1.6]} camera={{ fov: 32, near: 0.2, far: 90, position: [-7, 3.4, 7] }} gl={{ antialias: true, powerPreference: "high-performance" }}>
       <color attach="background" args={["#1e1409"]} />
       <Umgebung trip={st.trip} t={fortschritt} />
       <gridHelper args={[60, 60, "#4a3a26", "#33271a"]} position={[0, 0, 0]} />
       {m && <Wagen key={m.familie} m={m} t={fortschritt} ansicht={ansicht ?? szene} leiste={leiste} r={r} st={st} ebenen={ebenen} auswahl={auswahl} onAuswahl={onAuswahl} dev={dev} />}
+      {onBildgeber && <Bildgeber melde={onBildgeber} />}
       {dev && <Zaehler />}
     </Canvas>
   );
