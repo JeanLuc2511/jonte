@@ -45,7 +45,7 @@ export function SchrittFahrzeug({ st, aendere }: SchrittProps) {
 
       <Frage>Dein Fahrzeug</Frage>
       <div className="grid gap-2 xs:grid-cols-2 xl:grid-cols-3">
-        {VEHICLES.map((x) => (
+        {[...VEHICLES].sort((a, b) => +(a.id === "anderes") - +(b.id === "anderes")).map((x) => (
           <Kachel key={x.id} aktiv={st.vehicle === x.id} titel={x.n} text={x.d} onClick={() => aendere((s) => {
             if (s.vehicle === x.id) return s;
             const roof = ROOFS.some((r) => r.id === s.roof && r.fam === x.fam) ? s.roof : defaultRoof(x.fam);

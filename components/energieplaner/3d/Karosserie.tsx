@@ -15,6 +15,8 @@ const FORM = (pkt: [number, number][], tiefe = 1) => {
 };
 /** Keil (rechtwinkliges Dreieck, Spitze vorne) – Übergang vom Fahrerhausdach zum Hochdach */
 const KEIL = FORM([[0, 0], [1, 0], [1, 1]]);
+/** Keil mit der hohen Seite vorne – Faltenbalg des Aufstelldachs */
+const BALG = FORM([[0, 0], [1, 0], [0, 1]]);
 /** Rechteck als Linie in der x-y-Ebene – Umriss der Schiebetür */
 const RAHMEN = (() => {
   const g = new BufferGeometry();
@@ -110,6 +112,10 @@ export function Karosserie({ m, schnitt, sichtbar = true, hausOpaz = 1, rollt }:
       {/* Übergang zum höheren Dach */}
       <Weich pos={[-keilL, m.kabH + d, -w]} skal={[keilL, stufe, hausB]}>
         <mesh geometry={KEIL} raycast={NIE}><Stoff farbe={FARBE.karosserie} opaz={stufe > 0.02 ? glas : 0} /></mesh>
+      </Weich>
+      {/* Aufstelldach: klappt vorne hoch */}
+      <Weich pos={[0.12, yD, -w + 0.06]} skal={[Math.max(0.2, L - 0.3), m.aufstell ? 0.6 : 0.001, hausB - 0.12]}>
+        <mesh geometry={BALG} raycast={NIE}><Stoff farbe="#c9b28a" opaz={m.aufstell && sichtbar ? (schnitt ? 0.25 : 0.95) : 0} /></mesh>
       </Weich>
       {/* Sitze im Fahrerhaus – man sieht sie durchs Schnittmodell */}
       {[0.18, 0.62].map((f) => (

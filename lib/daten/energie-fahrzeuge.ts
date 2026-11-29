@@ -25,6 +25,10 @@ export type Quelle = keyof typeof QUELLEN;
 export interface Mass { m: number; quelle: Quelle; geprueft: boolean }
 /** Wert aus einer Hersteller-Unterlage */
 const h = (m: number, quelle: Quelle): Mass => ({ m, quelle, geprueft: true });
+/** Wert aus einer Sekundärquelle */
+const s = (m: number): Mass => ({ m, quelle: "sekundaer", geprueft: false });
+/** Hersteller-Unterlage eines älteren Modelljahrs: für aktuelle Baujahre nicht gegengeprüft */
+const alt = (m: number, quelle: Quelle): Mass => ({ m, quelle, geprueft: false });
 /** Aus anderen Maßen berechnet */
 const a = (m: number): Mass => ({ m: Math.round(m * 1000) / 1000, quelle: "abgeleitet", geprueft: false });
 /** Schätzwert */
@@ -65,22 +69,21 @@ export interface FahrzeugMasse {
 export const HECK_DICKE = 0.07;
 
 interface Zeile {
-  id: string; variante: string; modell: string; front: Front; q: Quelle;
-  lang: number; breit: number; radstand: number; ueberhang: Mass; laderaum: number; lBreite: Mass; lRad: Mass;
-  tuer: Mass; boden: Mass; rad?: Mass; kabH: Mass; daecher: DachMasse[];
+  id: string; variante: string; modell: string; front: Front;
+  lang: Mass; breit: Mass; radstand: Mass; ueberhang: Mass; laderaum: Mass; lBreite: Mass; lRad: Mass;
+  tuer: Mass; boden: Mass; rad: Mass; kabH: Mass; daecher: DachMasse[];
 }
 /** Baut eine Zeile und leitet daraus Fahrerhaus und Radkasten ab. */
 function zeile(z: Zeile): FahrzeugMasse {
-  const rad = z.rad ?? g(0.7);
-  const achse = z.laderaum + HECK_DICKE - z.ueberhang.m;
-  const rkL = rad.m + 0.16;
+  const achse = z.laderaum.m + HECK_DICKE - z.ueberhang.m;
+  const rkL = z.rad.m + 0.16;
   return {
     id: z.id, variante: z.variante, modell: z.modell, front: z.front,
-    laengeAussen: h(z.lang, z.q), breiteAussen: h(z.breit, z.q), radstand: h(z.radstand, z.q), ueberhangHinten: z.ueberhang,
-    laderaumLaenge: h(z.laderaum, z.q), laderaumBreite: z.lBreite, breiteZwischenRadkaesten: z.lRad,
+    laengeAussen: z.lang, breiteAussen: z.breit, radstand: z.radstand, ueberhangHinten: z.ueberhang,
+    laderaumLaenge: z.laderaum, laderaumBreite: z.lBreite, breiteZwischenRadkaesten: z.lRad,
     radkastenStart: a(achse - rkL / 2), radkastenLaenge: g(rkL), radkastenHoehe: g(0.3),
-    fahrerhausLaenge: a(z.lang - z.laderaum - HECK_DICKE), fahrerhausHoehe: z.kabH,
-    bodenhoehe: z.boden, raddurchmesser: rad,
+    fahrerhausLaenge: a(z.lang.m - z.laderaum.m - HECK_DICKE), fahrerhausHoehe: z.kabH,
+    bodenhoehe: z.boden, raddurchmesser: z.rad,
     schiebetuer: { x: g(0.12), breite: z.tuer },
     daecher: z.daecher,
   };
@@ -91,8 +94,8 @@ const dach = (id: string, innen: Mass, gesamt: Mass, nichtAbWerk?: boolean): Dac
 const FT = "ford-transit-2025";
 const transit = (variante: string, lang: number, radstand: number, ueberhang: number, laderaum: number, daecher: DachMasse[], boden: Mass): FahrzeugMasse =>
   zeile({
-    id: "transit", variante, modell: `Ford Transit Kastenwagen ${variante.toUpperCase()}`, front: "transit", q: FT,
-    lang, breit: 2.059, radstand, ueberhang: h(ueberhang, FT), laderaum, lBreite: h(1.784, FT), lRad: h(1.392, FT),
+    id: "transit", variante, modell: `Ford Transit Kastenwagen ${variante.toUpperCase()}`, front: "transit",
+    lang: h(lang, FT), breit: h(2.059, FT), radstand: h(radstand, FT), ueberhang: h(ueberhang, FT), laderaum: h(laderaum, FT), lBreite: h(1.784, FT), lRad: h(1.392, FT),
     tuer: h(1.3, FT), boden, rad: g(0.72), kabH: g(1.9), daecher,
   });
 /* Laderaumhöhen: Frontantrieb (H2 1,886 / H3 2,125). L4 gibt es nur mit Heckantrieb und H3 (2,025). */
@@ -103,6 +106,77 @@ const TRANSIT_DAECHER = (gesamtH2: number, gesamtH3: number): DachMasse[] => [
   dach("super", g(2.3), g(2.95), true),
 ];
 
+/* ---------- Sprinter / Crafter: Maße vom VW Crafter (baugleich MAN TGE) ---------- */
+/* Der Mercedes Sprinter weicht um wenige Zentimeter ab (Laderaum 3,272 / 4,307 / 4,707 m laut Preisliste 2019). */
+const VC = "vw-crafter";
+const CRAFTER_DAECHER: DachMasse[] = [
+  dach("h1", h(1.726, VC), h(2.355, VC)),
+  dach("h2", h(1.961, VC), h(2.59, VC)),
+  dach("h3", h(2.189, VC), h(2.798, VC)),
+  dach("super", h(2.189, VC), h(2.798, VC)),
+];
+const crafter = (variante: string, name: string, lang: number, radstand: number, ueberhang: number, laderaum: number): FahrzeugMasse =>
+  zeile({
+    id: "sprinter", variante, modell: `VW Crafter Kastenwagen ${name} (Frontantrieb)`, front: "sprinter",
+    lang: h(lang, VC), breit: h(2.04, VC), radstand: h(radstand, VC), ueberhang: h(ueberhang, VC), laderaum: h(laderaum, VC), lBreite: h(1.832, VC), lRad: h(1.38, VC),
+    tuer: h(1.311, VC), boden: h(0.57, VC), rad: g(0.72), kabH: g(1.77), daecher: CRAFTER_DAECHER,
+  });
+
+/* ---------- Ducato / Jumper / Boxer: Datenblatt Typ 250 von 2011, für aktuelle Baujahre nicht gegengeprüft ---------- */
+const FD = "fiat-ducato-2011";
+const DUCATO_DAECHER: DachMasse[] = [
+  dach("h1", alt(1.662, FD), alt(2.254, FD)),
+  dach("h2", alt(1.932, FD), alt(2.522, FD)),
+  dach("h3", alt(2.172, FD), alt(2.76, FD)),
+  dach("super", g(2.172), g(2.76), true),
+];
+const ducato = (variante: string, lang: number, radstand: number, ueberhang: number, laderaum: number): FahrzeugMasse =>
+  zeile({
+    id: "ducato", variante, modell: `Fiat Ducato Kastenwagen ${variante.toUpperCase()} (baugleich Jumper, Boxer)`, front: "ducato",
+    lang: alt(lang, FD), breit: alt(2.05, FD), radstand: alt(radstand, FD), ueberhang: alt(ueberhang, FD), laderaum: alt(laderaum, FD), lBreite: alt(1.87, FD), lRad: alt(1.422, FD),
+    tuer: alt(1.25, FD), boden: alt(0.535, FD), rad: a(0.682), kabH: g(1.71), daecher: DUCATO_DAECHER,
+  });
+
+/* ---------- VW Bus: T6.1 Kastenwagen ---------- */
+const VT = "vw-t61";
+const t6 = (variante: string, name: string, lang: number, radstand: number, laderaum: number, boden: number, hochAbWerk: boolean): FahrzeugMasse =>
+  zeile({
+    id: "vwbus", variante, modell: `VW T6.1 Kastenwagen ${name}`, front: "bus",
+    lang: h(lang, VT), breit: h(1.904, VT), radstand: h(radstand, VT), ueberhang: h(0.993, VT), laderaum: h(laderaum, VT), lBreite: h(1.7, VT), lRad: h(1.244, VT),
+    tuer: h(1.017, VT), boden: h(boden, VT), rad: g(0.68), kabH: g(1.43),
+    daecher: [
+      dach("normal", h(1.41, VT), h(1.99, VT)),
+      hochAbWerk ? dach("hoch", h(1.94, VT), h(2.477, VT)) : dach("hoch", g(1.94), g(2.477), true),
+      dach("aufstell", h(1.41, VT), h(1.99, VT)),
+    ],
+  });
+
+/* ---------- Kleiner Kastenwagen: stellvertretend Ford Transit Custom (ab 2023) ---------- */
+const FC = "ford-custom-2023";
+const custom = (variante: string, name: string, lang: number, radstand: number, laderaum: number): FahrzeugMasse =>
+  zeile({
+    id: "klein", variante, modell: `Ford Transit Custom ${name} (stellvertretend für Vito, Trafic)`, front: "klein",
+    lang: h(lang, FC), breit: h(2.032, FC), radstand: h(radstand, FC), ueberhang: h(0.992, FC), laderaum: h(laderaum, FC), lBreite: h(1.777, FC), lRad: h(1.392, FC),
+    tuer: h(1.03, FC), boden: h(0.585, FC), rad: g(0.69), kabH: g(1.45),
+    daecher: [dach("normal", h(1.433, FC), g(2.0)), dach("hoch", g(1.8), g(2.37), true), dach("aufstell", h(1.433, FC), g(2.0))],
+  });
+
+/* ---------- Iveco Daily (im Rechenkern als zusätzliches Fahrzeug ergänzt) ---------- */
+const ID = "iveco-daily-2024";
+const DAILY_DAECHER: DachMasse[] = [
+  dach("h1", h(1.545, ID), s(2.28)),
+  dach("h2", h(1.9, ID), s(2.66)),
+  dach("h3", h(2.1, ID), s(2.86)),
+  dach("super", g(2.1), g(2.86), true),
+];
+/* Überhang hinten steht in keiner gefundenen Unterlage: aus Länge, Radstand und geschätztem Überhang vorn (1,0 m) */
+const daily = (variante: string, name: string, lang: number, radstand: number, laderaum: number): FahrzeugMasse =>
+  zeile({
+    id: "daily", variante, modell: `Iveco Daily Kastenwagen Radstand ${name}`, front: "daily",
+    lang: h(lang, ID), breit: s(2.01), radstand: h(radstand, ID), ueberhang: g(Math.round((lang - radstand - 1.0) * 1000) / 1000), laderaum: h(laderaum, ID), lBreite: h(1.8, ID), lRad: s(1.317),
+    tuer: h(1.2, ID), boden: g(0.72), rad: g(0.72), kabH: g(1.6), daecher: DAILY_DAECHER,
+  });
+
 export const ENERGIE_FAHRZEUGE: FahrzeugMasse[] = [
   transit("l2", 5.531, 3.3, 1.208, 3.083, TRANSIT_DAECHER(2.533, 2.769), h(0.605, FT)),
   transit("l3", 5.981, 3.75, 1.208, 3.533, TRANSIT_DAECHER(2.53, 2.767), h(0.592, FT)),
@@ -112,6 +186,19 @@ export const ENERGIE_FAHRZEUGE: FahrzeugMasse[] = [
     dach("h3", h(2.025, FT), h(2.778, FT)),
     dach("super", g(2.3), g(3.0), true),
   ], h(0.677, FT)),
+  crafter("l2", "mittellang", 5.986, 3.64, 1.346, 3.45),
+  crafter("l3", "lang", 6.836, 4.49, 1.346, 4.3),
+  crafter("l4", "lang mit Überhang", 7.391, 4.49, 1.901, 4.855),
+  ducato("l2", 5.413, 3.45, 1.015, 3.12),
+  ducato("l3", 5.998, 4.035, 1.015, 3.705),
+  ducato("l4", 6.363, 4.035, 1.38, 4.07),
+  t6("kr", "kurzer Radstand", 4.904, 3.0, 2.353, 0.568, false),
+  t6("lr", "langer Radstand", 5.304, 3.4, 2.753, 0.566, true),
+  custom("kr", "L1", 5.05, 3.1, 2.602),
+  custom("lr", "L2", 5.45, 3.5, 3.002),
+  daily("l2", "3520", 5.72, 3.52, 3.13),
+  daily("l3", "3520L", 6.18, 3.52, 3.54),
+  daily("l4", "4100", 7.28, 4.1, 4.68),
 ];
 
 export const masseVon = (id: string | null, variante: string | null) =>

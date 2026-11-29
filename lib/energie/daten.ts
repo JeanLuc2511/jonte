@@ -136,3 +136,8 @@ export const TNAME: Record<string, string> = {wboiler:'Warmwasser-Boiler',wpump:
 export const TORDER = ['inv','wboiler','mppt','boost','wpump','conv','lader','shunt','sol','wtank','wgrau','bat'];
 export const LATER = [['extmod','extsock','extmppt','extcable'],['lader'],['shunt'],['wboiler'],['wfrost']];
 export const LNAME: Record<string, string> = {wboiler:'Warmwasser-Boiler',wfrost:'Tankheizung oder Dämmung',extmod:'Externe Solarmodule samt Zubehör',lader:'Landstrom-Ladegerät',shunt:'Batteriemonitor'};
+
+/* ---------- Erweiterungen (nicht im Prototyp) ---------- */
+/* Iveco Daily: steht in der Garage der Website, fehlte im Prototyp. Kommt hinten an die Liste, die Fahrzeuge des
+   Prototyps bleiben unverändert. `lint` aus den Laderaumlängen des Herstellers (3,13 / 3,54 / 4,68 m), `off` geschätzt. */
+VEHICLES.push({id:'daily',n:'Iveco Daily',d:'Kastenwagen',fam:'kw',off:1.5,variants:[{id:'l2',n:'L2 (ca. 5,7 m)',cls:'mittel',lint:3.1},{id:'l3',n:'L3 (ca. 6,2 m)',cls:'mittel',lint:3.5},{id:'l4',n:'L4 (ca. 7,3 m)',cls:'gross',lint:4.7}]});

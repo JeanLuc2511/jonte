@@ -31,7 +31,7 @@ export function Kamera({ m, ansicht, technikX }: { m: Masse; ansicht: number; te
     const blick: [number, number, number] = [mitteX, m.boden + m.H * 0.4, m.B / 2];
     // Abstand so, dass die Hüllkugel des Wagens ins schmalere Blickfeld passt
     const halbV = (kamera.fov * Math.PI) / 360, halbH = Math.atan(Math.tan(halbV) * seiten);
-    const radius = 0.5 * Math.hypot(lang, m.B + 0.4, m.H + m.boden) * 0.9;
+    const radius = 0.5 * Math.hypot(lang, m.B + 0.4, m.H + m.boden);
     const abstand = (a.f * radius) / Math.sin(Math.min(halbV, halbH));
     const n = Math.hypot(...a.r);
     return { blick, pos: [blick[0] + (a.r[0] / n) * abstand, blick[1] + (a.r[1] / n) * abstand, blick[2] + (a.r[2] / n) * abstand] as [number, number, number] };
